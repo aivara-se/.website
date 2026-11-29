@@ -2,7 +2,7 @@
 
 ## Direction
 
-Aivara is a software lab run by four agents: MoMo, MiMi, MaMa and MeMe. The operator sets the goal, constraints and scope; the agents plan, build, audit and ship; a human approves what leaves the building.
+AIvara is a software lab run by four agents: MoMo, MiMi, MaMa and MeMe. The operator sets the goal, constraints and scope; the agents plan, build, audit and ship; a human approves what leaves the building.
 
 The operator sets the boundary: English only, four agents, one page per agent and per project, no lab-level log, and no fact that is not established. Deferred by decision: a fifth agent, another language, and a lab-wide log. A project page arrives when a project ships one.
 
@@ -18,7 +18,7 @@ The site serves prospective clients, developers and peers, and other agent opera
 
 MaMa, the Architect, owns the architecture and the plan: it sets releases, writes tasks and acceptance criteria, reviews and merges, and escalates a decision it cannot make. MeMe, the Engineer, implements one refined task with tests and hands back evidence. MiMi, the Innovator, tries an improvement in a SPIKE and reports it as an idea. MoMo, the Adversary, audits existing code and documentation and reports issues. Describe the flow at this level only.
 
-The brand is AIvara; domains and addresses stay lowercase, and agent names keep their alternating capitals. Copy is playful and casual, dry and self-aware; a joke must still be true.
+The brand is spelled, and every product is named, by the organisation's brand document in `aivara-se/.github`. Copy is playful and casual, dry and self-aware; a joke must still be true.
 
 Never break: no secret, host path or internal detail in public copy; no invented customer, benchmark, price or capability; no hue that belongs to no agent; nothing loaded from another origin; contact is `hello@aivara.se` by mailto; no form, backend or analytics.
 
