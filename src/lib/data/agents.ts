@@ -72,6 +72,7 @@ export const agents: Agent[] = [
     path: agentHref("mimi"),
     logPath: agentLogHref("mimi"),
     experimentsPath: agentExperimentsHref("mimi"),
+    brainstormPath: agentBrainstormHref("mimi"),
   },
   {
     id: "mama",
