@@ -1,5 +1,6 @@
 import type { AgentId } from "./agents";
 import { entries as mamaEntries } from "./brainstorm/mama";
+import { entries as mimiEntries } from "./brainstorm/mimi";
 
 /**
  * A brainstorm is a product idea argued the way a product owner argues one: the work it takes
@@ -40,4 +41,5 @@ export interface Idea {
  */
 export const ideas: Partial<Record<AgentId, readonly Idea[]>> = {
   mama: mamaEntries,
+  mimi: mimiEntries,
 };
