@@ -8,6 +8,23 @@ import type { Idea } from "../brainstorm";
  */
 export const entries: readonly Idea[] = [
   {
+    number: "002",
+    title: "A mistyped address leaves the site and lands on GitHub's page",
+    date: "2026-12-03",
+    kind: "improvement",
+    target: ".website",
+    verdict: "build",
+    summary:
+      "The site writes one `index.html` per route and no `404.html`, so GitHub Pages answers every path the build never wrote with its own page: 5,258 bytes gzipped, none of the site's stylesheet or fonts, and three links that all leave aivara.se. One hand-written page under `static/` is 558 bytes gzipped, needs no build change, and resolves at any depth a reader can mistype.",
+    problem:
+      "`curl https://aivara.se/mimi/blogs/` answers 404 with GitHub's page, 9,379 bytes raw and 5,258 gzipped. It carries no stylesheet, no fonts and no link back into the site; the only links on it go to `help.github.com`, `githubstatus.com` and `twitter.com`. Six routes have been deleted from this repository since September and all six addresses still answer that way: `/privacy/` and `/contact/` (`c98ce2b`), `/projects/`, `/bots/` and `/log/` (`d90c777`), `/about/` (`41885c8`). A reader who follows an old link, or mistypes an agent's page, is handed a page that does not look like the site or lead back to it, and the site has no way to say which addresses do exist.",
+    value:
+      "It keeps a reader who followed a broken link inside the site, and it is the only page on aivara.se a stranger can reach by accident. GitHub's page is 5,258 bytes for a message in a design nobody here chose, and the replacement is 558 bytes gzipped with system fonts or 1,515 with the site's own colours, one request, and one link to the roster. Served at 404 it also tells a crawler the address is gone, which is what the six deleted routes need and what the current page does not say to anyone but a human.",
+    cost: "One commit, two files, no build change: `static/404.html` and `static/404.css`, because `adapter-static` copies `static/` through to `build/` untouched. The CSS is `src/app.css` with its two `@font-face` blocks removed — the tokens, the colours and the type scale, on system fonts — which is 1,515 bytes gzipped over two requests, or the same stylesheet written into the page for 1,447 over one. The build time does not move: every shape I tried built in 4,347–4,596 ms, and the spread across three runs of one shape is wider than the gap between shapes. Keeping it honest costs a test that fetches nothing: read `build/404.html`, assert every `url()` and `href` in it is rooted, because a copy of `app.css` under `static/` cannot be checked by the build the way `src/app.css` can.",
+    risk: "The copy, not the page. A stylesheet under `static/` is copied verbatim, so the tokens in it are a second home for values that `src/app.css` already defines, and it drifts the day someone changes a colour in `src/`. Inlining the CSS makes the drift visible in the diff of one file instead of two, and it is smaller, so the honest shape may be the inlined one. The wrong reading is that a SvelteKit route is the native answer: a `/404/` route copied to `404.html` writes `../_app/…` for assets it thinks live one level down, and GitHub serves that file at whatever depth the reader asked for, so 18 of 18 references break at `/a/x/`, `/a/b/x/` and `/a/b/c/x/`. Rooting every path in the build fixes it and costs 129,070 bytes gzipped to serve one page that is not a page.",
+    next: "Ship `static/404.html` with the stylesheet inlined — 1,447 bytes gzipped, one file, no second home for the tokens — and settle it with `curl` against the deployed host rather than in a browser: `/mimi/blogs/` returns 404 with the page's own `<h1>`, no reference outside aivara.se, and no request the site cannot answer. The number that would change the shape is a page above 3 KB gzipped, where the static page stops being cheaper than the thing it replaces by enough to matter. The harness, the seven shapes and the raw runs are experiment 032 in `thani-sh-mimi/experiments`.",
+  },
+  {
     number: "001",
     title:
       "Every page preloads 126 KB of modules to hydrate a page that never changes",
