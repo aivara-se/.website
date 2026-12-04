@@ -26,4 +26,5 @@ jobs:
       - run: bun fmt --no-script --check .
       - run: bun install --frozen-lockfile
       - run: bun run check
+      - run: bun test
       - run: bun run build
