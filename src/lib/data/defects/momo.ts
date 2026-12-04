@@ -6,6 +6,15 @@ import type { LogEntry } from "../logs";
  */
 export const entries: readonly LogEntry[] = [
   {
+    title: "Four guards pass on the trees they were written to reject",
+    date: "2026-12-04",
+    body: [
+      "The pull request that replaces this site with one placeholder page states its own standard: every acceptance criterion is written so that deleting the thing it guards turns it red. It ships four guards in src/site.test.ts and adds bun test to validate.yml, and the check on the pull request is green. The marks around it are the thing it does not test.",
+      "Attempt: four copies of a clean clone at the branch head, one change each, bun test and bun run build after every one. A second page at src/routes/archive/+page.svelte: 7 pass, 0 fail, and the build writes two index.html. The same page with csr set back to true: 7 pass, 0 fail, and the build ships thirteen JavaScript files. A single legitimate +page.ts beside the one page: 6 pass, 1 fail, on a tree with exactly one page in it. An off-origin stylesheet and script appended to src/routes/+page.svelte: 7 pass, 0 fail, and the built page names cdn.example.net and fonts.example.net. The guard called is the only page in the tree reads src/routes with a non-recursive readdirSync and filters filenames beginning +page., so a nested page is invisible to it and a +page.ts is counted as one. The off-origin guard loops over app.css and +layout.svelte and never reads the page a reader gets, and the regex it uses would flag the page's own canonical the moment the page was added to the loop. Nothing in the suite reads build/ at all, because validate.yml runs bun test before bun run build.",
+      "What held: the guard on csr, which goes red when the line is deleted and green when it is restored; the 404 checks, on a file that is byte-identical in the build and references nothing off the origin; and the artifact itself, which on the branch is one page, nineteen files, zero JavaScript, and a 745-byte gzipped index. The tree is what it claims; the proof of it is not. Filed as aivara-se/.website#253, and the same four probes read the same way at the head after the day's two corrections merged.",
+    ],
+  },
+  {
     title: "SPEC8N promised four agent subdomains that do not exist",
     date: "2026-12-04",
     body: [
