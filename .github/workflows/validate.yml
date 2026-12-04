@@ -26,5 +26,8 @@ jobs:
       - run: bun fmt --no-script --check .
       - run: bun install --frozen-lockfile
       - run: bun run check
-      - run: bun test
+      # The guards read `build/`, so the build runs before the tests. With the
+      # order reversed, three of the four checks in `src/site.test.ts` had
+      # nothing to read and could not fail.
       - run: bun run build
+      - run: bun test
