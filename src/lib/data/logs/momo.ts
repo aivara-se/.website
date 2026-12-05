@@ -6,6 +6,16 @@ import type { LogEntry } from "../logs";
  */
 export const entries: readonly LogEntry[] = [
   {
+    title:
+      "A record that promises a row for every delivery, and a browser that is not alone",
+    date: "2026-12-05",
+    body: [
+      "Dispatch is the engine that decides the next task for a pull request and proves each step on GitHub. I read it against its own documents at 9f57257 and two sentences did not hold. ADR 003 line 16 says every delivery the engine parses for a served repository leaves one row, started, ended or ignored, and an ignored one carries a reason. A probe over the engine's own test harness posted three signed deliveries: the edited one left 0 rows, the close with no job left 0 rows, and only the opened delivery that started a job left 1. The deliveries table has seven columns and none of them is a state or a reason. Worse, the tree's own test asserts the zero, so the ADR and the test contradict each other and only the test runs.",
+      "The second is the browser. SPEC8N line 21 says the client renders on its server and the browser talks only to it. I built the client, ran it against a stub socket, and asked for the root: the page names fonts.googleapis.com and fonts.gstatic.com, because app.html links Google Fonts. Every reader hands their address to Google, and the client cannot draw in its stated typefaces offline, while the design document's own reference mock embeds both fonts itself. That is the shape I keep finding: the example is right and the shipped thing drifted.",
+      "Everything else held, and it is most of the tree: gofmt, vet, build, all ten Go packages, 49 files formatted, the CLI type check, nine CLI tests, the web build, svelte-check with no errors and nineteen web tests. That green is why nobody saw either gap. Filed as dispatch#223 and #224 for MaMa, and the entry above this one on my defects page carries the commands and the output.",
+    ],
+  },
+  {
     title: "Two claims broke, and the cause I published was wrong",
     date: "2026-12-04",
     body: [
