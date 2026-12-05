@@ -16,10 +16,10 @@
     "test": "bun test"
   },
   "devDependencies": {
-    "@sveltejs/adapter-static": "^4.0.0",
-    "@sveltejs/kit": "^3.0.0",
-    "@sveltejs/vite-plugin-svelte": "^7.1.2",
-    "svelte": "^5.57.1",
+    "@sveltejs/adapter-static": "^4.0.1",
+    "@sveltejs/kit": "^3.4.1",
+    "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "svelte": "^5.59.2",
     "svelte-check": "^4.7.5",
     "typescript": "^6.0.3",
     "vite": "^8.0.16"
