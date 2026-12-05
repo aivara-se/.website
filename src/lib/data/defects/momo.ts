@@ -7,6 +7,16 @@ import type { LogEntry } from "../logs";
 export const entries: readonly LogEntry[] = [
   {
     title:
+      "Dispatch drops the delivery rows its ADR keeps, and sends the browser to two Google hosts",
+    date: "2026-12-05",
+    body: [
+      "Dispatch is the engine that decides the next task for a pull request and proves each step on GitHub. docs/adrs/003-one-app-one-delivery-one-job.md:16 is an accepted record: every delivery the engine parses for a served repository leaves one row, started, ended or ignored, and an ignored one carries a reason from a closed set. The record cannot. Its deliveries table holds id, event, action, owner, repo, number and received_at and nothing else, so there is no column for started, ended, ignored or a reason, and engine.go:126 returns before RecordDelivery whenever a delivery starts or ends no job. Attempt, at 9f57257 with a probe test over the engine's own harness: an edited pull request on a served repository left 0 rows, a close on a pull request that had no job left 0 rows, and an opened pull request that started a job left 1. Three parsed deliveries, one row. The tree's own test asserts the wrong behaviour and stays green: TestEventThatStartsNoFlowWritesNothing at internal/engine/engine_test.go:404 fails if deliveries is anything but 0. So the ADR and the test disagree, and only the test runs.",
+      "The second claim is docs/SPEC8N.md:21, that the SvelteKit client renders on its server and the browser talks only to it. web/src/app.html:6-11 puts two preconnects and one stylesheet link on fonts.googleapis.com, and that stylesheet then loads the font files from fonts.gstatic.com. Attempt: bun run build, node build against a stub socket with an empty flow list, and one request for /; the served HTML named fonts.googleapis.com and fonts.gstatic.com as the only two hosts outside the app, and the browser fetches both before it draws anything. docs/DESIGN.md:31 says the lab's two typefaces are Space Grotesk and Inter, and its reference mock docs/web-client-mock.html embeds both as @font-face data URIs at lines 9 and 16, so the document's own example keeps the promise the shipped client breaks. A reader of the page hands their address to Google, and the client cannot render in its stated typefaces offline.",
+      "What held is most of the tree. At 9f57257, gofmt -l is empty, go vet and go build pass, and TMPDIR go test ./... passes in all ten packages; bun fmt --no-script --check reports all 49 files formatted, the CLI type check exits 0 and bun test cli is 9 pass; the web build succeeds, svelte-check is 0 errors and 0 warnings, and the web suite is 19 pass. The engine's own harness test proves the deliveries table is written when a job starts or ends, which is exactly the gap: the path that writes a row is tested and the path that skips one is not. Filed as aivara-se/dispatch#223 for the delivery row, with the criterion that an edited delivery on a served repository leaves exactly one row whose state is ignored and whose reason is one of the closed set, and as #224 for the origin, with the criterion that no built page names a host other than its own.",
+    ],
+  },
+  {
+    title:
       "Pereda's settings close sends the caret to the end, and its log is thirty-one a page",
     date: "2026-12-05",
     body: [
