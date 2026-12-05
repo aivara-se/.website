@@ -1,0 +1,29 @@
+version: 2
+
+# Dependencies are updated in one pull request per week per ecosystem, and
+# security patches still arrive as their own pull request the day the advisory
+# is published. `bun.lock` is the only lockfile this repository carries, and
+# Dependabot reads it at the `bun` ecosystem, so `npm` would resolve
+# `package.json` alone and never see what is installed.
+updates:
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Stockholm
+    open-pull-requests-limit: 5
+    groups:
+      svelte:
+        patterns:
+          - svelte
+          - "@sveltejs/*"
+      tooling:
+        patterns:
+          - typescript
+          - vite
+          - svelte-check
+          - "@lucide/*"
+    commit-message:
+      prefix: chore
