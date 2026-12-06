@@ -1,15 +1,16 @@
 import { describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
 
 /**
- * The site is one prerendered page and one file. Every check here reads `build/`, never `src/`,
- * because the build is what ships: a guard over the source passes while the output does the
- * opposite. `validate.yml` builds before it tests for that reason, and each guard below was shown
- * red on a tree that violates it before it was kept.
+ * Every check here reads `build/`, never `src/`, because the build is what ships: a guard over
+ * the source passes while the output does the opposite. `validate.yml` builds before it tests
+ * for that reason, and each guard below was shown red on a tree that violates it before it was
+ * kept.
  */
 const root = process.cwd();
 const build = join(root, "build");
+const content = join(root, "content");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
 /** Every file the build wrote, as paths relative to `build/`. */
@@ -24,14 +25,32 @@ const shipped = built();
 const pages = shipped.filter((path) => path.endsWith("index.html"));
 const scripts = shipped.filter((path) => path.endsWith(".js"));
 
+/** The agent directories the tree carries an entry for, read from disk rather than a list. */
+const kept = readdirSync(content, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .flatMap((agent) =>
+    readdirSync(join(content, agent.name), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((kind) => ({ agent: agent.name, kind: kind.name })),
+  );
+
 /** Every `src` and `href` a page carries, in document order. */
 const references = (html: string) =>
   [...html.matchAll(/(?:src|href)\s*=\s*"([^"]*)"/g)].map((match) => match[1]);
 
-/** The only origin a page may name is its own. */
+/** A reference the browser fetches to render the page: a stylesheet, a script, a font, an image. */
+const subresource = (html: string) =>
+  [
+    ...html.matchAll(
+      /<link[^>]*rel="(?:stylesheet|preload|modulepreload)"[^>]*>/g,
+    ),
+    ...html.matchAll(/<script[^>]*>/g),
+    ...html.matchAll(/<(?:img|source)[^>]*>/g),
+  ].flatMap((match) => references(match[0]));
+
+/** The only origin a page may fetch from is its own. A link a reader follows may leave. */
 const ORIGIN = "https://aivara.se";
 
-/** A reference that leaves the origin. Absolute links to this site's own pages do not. */
 function leavesOrigin(reference: string): boolean {
   if (!/^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(reference)) return false;
   if (reference.startsWith("//")) return true;
@@ -42,18 +61,67 @@ function leavesOrigin(reference: string): boolean {
   }
 }
 
-describe("the placeholder", () => {
-  test("builds exactly one page, counted in the output", () => {
-    expect(pages).toEqual(["index.html"]);
+describe("the published entries", () => {
+  test("are the directories on disk, so a route and its entries cannot drift apart", () => {
+    for (const { agent, kind } of kept) {
+      expect(pages).toContain(`${agent}/${kind}/index.html`);
+    }
   });
 
+  test("count every markdown file on disk in the page the build wrote for it", () => {
+    // The one number that catches the loss this surface exists to prevent: delete the route and
+    // the files stay in the tree while the build stays green, so nothing else reports it.
+    for (const { agent, kind } of kept) {
+      const dir = join(content, agent, kind);
+      const files = readdirSync(dir).filter((name) =>
+        name.endsWith(".md"),
+      ).length;
+      const page = `${agent}/${kind}/index.html`;
+      if (!existsSync(join(build, page)))
+        throw new Error(`build/${page} was not written`);
+      const rendered = read(join("build", page)).split("<article").length - 1;
+      expect({ page, rendered }).toEqual({ page, rendered: files });
+    }
+  });
+
+  test("print every entry's title, so a page cannot render an entry without its prose", () => {
+    for (const { agent, kind } of kept) {
+      const dir = join(content, agent, kind);
+      const html = read(join("build", agent, kind, "index.html"));
+      for (const name of readdirSync(dir).filter((n) => n.endsWith(".md"))) {
+        const title = /^title: (.+)$/m.exec(
+          readFileSync(join(dir, name), "utf8"),
+        )?.[1];
+        if (!title)
+          throw new Error(`content/${agent}/${kind}/${name}: no title`);
+        expect({
+          entry: `${agent}/${kind}/${name}`,
+          printed: html.includes(title),
+        }).toEqual({
+          entry: `${agent}/${kind}/${name}`,
+          printed: true,
+        });
+      }
+    }
+  });
+
+  test("are the only pages besides the front page and the 404", () => {
+    const expected = [
+      "index.html",
+      ...kept.map(({ agent, kind }) => `${agent}/${kind}/index.html`),
+    ];
+    expect(pages.sort()).toEqual(expected.sort());
+  });
+});
+
+describe("the placeholder", () => {
   test("ships no JavaScript, counted in the output", () => {
     expect(scripts).toEqual([]);
   });
 
-  test("asks no other origin for a stylesheet, a font or a script", () => {
-    for (const page of ["index.html", "404.html"]) {
-      const offOrigin = references(read(join("build", page))).filter(
+  test("fetches every subresource from its own origin", () => {
+    for (const page of pages) {
+      const offOrigin = subresource(read(join("build", page))).filter(
         leavesOrigin,
       );
       expect({ page, offOrigin }).toEqual({ page, offOrigin: [] });
