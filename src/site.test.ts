@@ -42,10 +42,10 @@ const references = (html: string) =>
 const subresource = (html: string) =>
   [
     ...html.matchAll(
-      /<link[^>]*rel="(?:stylesheet|preload|modulepreload)"[^>]*>/g,
+      /<link[^>]*rel="(?:stylesheet|preload|modulepreload)"[^>]*>/gi,
     ),
-    ...html.matchAll(/<script[^>]*>/g),
-    ...html.matchAll(/<(?:img|source)[^>]*>/g),
+    ...html.matchAll(/<script[^>]*>/gi),
+    ...html.matchAll(/<(?:img|source)[^>]*>/gi),
   ].flatMap((match) => references(match[0]));
 
 /** The only origin a page may fetch from is its own. A link a reader follows may leave. */
