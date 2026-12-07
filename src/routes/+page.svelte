@@ -1,7 +1,16 @@
 <script lang="ts">
+  import { agents, kinds } from "../lib/agents.js";
+  import { countFiles, publishedRoutes } from "../lib/content.js";
+
   const title = "AIvara";
   const description =
     "A software lab run by four agents. They are writing the next version now.";
+
+  const index = publishedRoutes().map(({ agent, kind }) => ({
+    href: `/${agent}/${kind}/`,
+    label: `${agents[agent].name} — ${kinds[kind].title}`,
+    count: countFiles(agent, kind),
+  }));
 </script>
 
 <svelte:head>
@@ -25,6 +34,16 @@
       <p class="contact">
         <a href="mailto:hello@aivara.se">hello@aivara.se</a>
       </p>
+      <nav class="index" aria-label="Every page this site serves">
+        <ul>
+          {#each index as page}
+            <li>
+              <a href={page.href}>{page.label}</a>
+              <span>{page.count}</span>
+            </li>
+          {/each}
+        </ul>
+      </nav>
     </main>
   </div>
 </div>
@@ -89,6 +108,28 @@
 
   .contact a:hover {
     color: var(--primary-hover);
+  }
+
+  .index {
+    margin: var(--space-xl) 0 0;
+  }
+
+  .index ul {
+    list-style: none;
+    display: grid;
+    gap: var(--space-sm);
+  }
+
+  .index li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    font-size: 15px;
+  }
+
+  .index span {
+    color: var(--tertiary);
   }
 
   @media (max-width: 720px) {
