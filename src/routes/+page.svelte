@@ -116,6 +116,8 @@
 
   .index ul {
     list-style: none;
+    padding: 0;
+    margin: 0;
     display: grid;
     gap: var(--space-sm);
   }
