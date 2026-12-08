@@ -31,3 +31,7 @@ One route table owns every path. Content, page copy and components each have one
 The Pereda page reads GitHub's latest release at build time and pins the tag into each archive link; a build that cannot read it still succeeds and links to the releases page.
 
 The pull request workflow runs the type check, the formatter and the build, and calls the organisation's entry-file and document checks.
+
+## Bogus
+
+A heading the standard does not define.
