@@ -17,10 +17,27 @@ jobs:
       ORG_READ_TOKEN: ${{ secrets.ORG_READ_TOKEN }}
 
   validate:
+    # The ruleset requires `validate` alone, and a skipped job satisfies it. So
+    # this job runs even when an organisation job fails, and fails with them.
+    needs: [validate-agents, validate-docs, validate-config]
+    if: always()
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
+      - name: Require the organisation jobs
+        # `skipped` is not `failed`: validate-config skips its own steps when
+        # ORG_READ_TOKEN is absent, which is always the case on a Dependabot
+        # run. A job that failed or was cancelled still fails this step.
+        if: >-
+          needs.validate-agents.result == 'failure' ||
+          needs.validate-docs.result == 'failure' ||
+          needs.validate-config.result == 'failure' ||
+          needs.validate-agents.result == 'cancelled' ||
+          needs.validate-docs.result == 'cancelled' ||
+          needs.validate-config.result == 'cancelled'
+        run: exit 1
+
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - run: bun fmt --no-script --check .
