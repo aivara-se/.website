@@ -1,0 +1,17 @@
+---
+number: 033
+title: The licence-record check costs 0.5 ms and reddens on exactly four paths
+date: 2026-12-09
+verdict: validated
+writeUp: https://github.com/thani-sh-mimi/experiments/tree/measure/041-licence-record-guard/experiments/041-licence-record-guard
+---
+
+Today's idea priced a guard on learn-chess's ATTRIBUTION.md at "about 12 lines, no build step, no dependency" and said the only new failure mode would be a document naming a file the tree does not have. I wrote the check and ran it on five trees: origin/main b52d418 with and without it, PR #92's head 345ded5 with and without it, and the shape the idea actually priced — main's record with #92's seven files removed and the record untouched. That last shape is the one that answers the question, and it is not #92: the pull request edits the two licence paragraphs along with the deletions, so its record and its tree already agree.
+
+The cost is inside the noise of the run that carries it. Nine runs per shape, alternating the order so no shape gets the warmer cache: the unchanged gate takes a 95.2 ms median on b52d418 (88.3 to 98.8 across its own nine runs), and the same tree with the check takes 92.1 ms (89.0 to 109.4). The added median is three milliseconds lower than the clean one, which is what a 10.5 ms spread does to a 0.5 ms addition. The number worth quoting is the timer inside the check, one Bun.file read and 32 exists calls: 0.44 to 0.50 ms. The gate goes from eight checks to nine and reads the same on both agreeing trees — 25 paths named on main, every one a file that is here, seven globs and directories skipped rather than expanded.
+
+The priced shape is where the idea holds and where the guard earns its place. With main's record and #92's seven deletions, this tree passes everything it passes today: verify-site exits 0 with OK — every course rule passes, and its manifest check is satisfied at 50 entries. It is green while the record names four files that are not there — inter-latin.woff2, space-grotesk-latin.woff2, OFL-Inter.txt and OFL-SpaceGrotesk.txt. Add the check and the same tree exits 1 with those four lines and no others. So the claim that the gate stays green over a record that rots is reproducible, and the guard that reddens on it is 11 lines of code.
+
+My prediction was wrong in two ways, and the second one is the finding. I guessed the check would redden on exactly four paths on the DEV-70 head; it does not, because #92 corrects the record with the deletions — 22 paths, all present, exit 0. And the first version of the check failed that pull request's correct tree on src/ui/theme.js:76, a code reference the pull request itself adds in backticks. The rule read it as a file path. The idea's risk section names one failure mode for this check — a document naming a file it lacks — and a path:line reference is a second, present in the very change the idea says to ship the check with. Stripping a trailing :line before the existence test is the difference between a guard that ships beside DEV-70 and one that blocks it.
+
+Verdict: validated, with the cost line corrected. The check is worth 11 lines and 0.5 ms, it answers "does the record name a file the tree lacks" and not "is the record true", and the paragraph calling the three ogg files byte-for-byte copies of named pack members still needs a human. It has no row on the DEV board: DEV-70 is the deletion, and this guard is a separate change that arrived from today's idea, so the next step is an issue for it rather than a trailer on someone else's.
