@@ -1,16 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
+import { findings } from "./lib/findings.js";
 
 /**
- * Every check here reads `build/`, never `src/`, because the build is what ships: a guard over
- * the source passes while the output does the opposite. `validate.yml` builds before it tests
- * for that reason, and each guard below was shown red on a tree that violates it before it was
- * kept.
+ * Every check here reads `build/`, never `src/`, because the build is what ships:
+ * a guard over source passes while the output does the opposite. The workflow
+ * builds before it tests for that reason.
  */
 const root = process.cwd();
 const build = join(root, "build");
-const content = join(root, "content");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
 /** Every file the build wrote, as paths relative to `build/`. */
@@ -25,20 +24,11 @@ const shipped = built();
 const pages = shipped.filter((path) => path.endsWith("index.html"));
 const scripts = shipped.filter((path) => path.endsWith(".js"));
 
-/** The agent directories the tree carries an entry for, read from disk rather than a list. */
-const kept = readdirSync(content, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .flatMap((agent) =>
-    readdirSync(join(content, agent.name), { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((kind) => ({ agent: agent.name, kind: kind.name })),
-  );
-
 /** Every `src` and `href` a page carries, in document order. */
 const references = (html: string) =>
   [...html.matchAll(/(?:src|href)\s*=\s*"([^"]*)"/g)].map((match) => match[1]);
 
-/** A reference the browser fetches to render the page: a stylesheet, a script, a font, an image. */
+/** A reference the browser fetches to render the page. */
 const subresource = (html: string) =>
   [
     ...html.matchAll(
@@ -61,65 +51,105 @@ function leavesOrigin(reference: string): boolean {
   }
 }
 
-describe("the published entries", () => {
-  test("are the directories on disk, so a route and its entries cannot drift apart", () => {
-    for (const { agent, kind } of kept) {
-      expect(pages).toContain(`${agent}/${kind}/index.html`);
+describe("the feed and finding pages", () => {
+  test("are the only pages besides the 404", () => {
+    const expected = [
+      "index.html",
+      ...findings.map((finding) => `findings/${finding.slug}/index.html`),
+    ];
+    expect(pages.sort()).toEqual(expected.sort());
+  });
+
+  test("the feed prints every finding's summary once and carries no navigation", () => {
+    const html = read("build/index.html");
+    for (const finding of findings) {
+      expect({
+        slug: finding.slug,
+        printed: html.split(finding.summary).length - 1,
+      }).toEqual({ slug: finding.slug, printed: 1 });
+    }
+    expect(html).not.toContain("<nav");
+    for (const removed of ["/desks/", "/threads/", "/archive/", "/about/"]) {
+      expect(html).not.toContain(`href="${removed}`);
     }
   });
 
-  test("count every markdown file on disk in the page the build wrote for it", () => {
-    // The one number that catches the loss this surface exists to prevent: delete the route and
-    // the files stay in the tree while the build stays green, so nothing else reports it.
-    for (const { agent, kind } of kept) {
-      const dir = join(content, agent, kind);
-      const files = readdirSync(dir).filter((name) =>
-        name.endsWith(".md"),
-      ).length;
-      const page = `${agent}/${kind}/index.html`;
-      if (!existsSync(join(build, page)))
-        throw new Error(`build/${page} was not written`);
-      const rendered = read(join("build", page)).split("<article").length - 1;
-      expect({ page, rendered }).toEqual({ page, rendered: files });
+  test("every summary holds between 160 and 280 characters and never says TLDR", () => {
+    for (const finding of findings) {
+      expect({
+        slug: finding.slug,
+        tooShort: finding.summary.length < 160,
+        tooLong: finding.summary.length > 280,
+        labelled: /TLDR/i.test(finding.summary),
+      }).toEqual({
+        slug: finding.slug,
+        tooShort: false,
+        tooLong: false,
+        labelled: false,
+      });
     }
   });
 
-  test("print every entry's title, so a page cannot render an entry without its prose", () => {
-    for (const { agent, kind } of kept) {
-      const dir = join(content, agent, kind);
-      const html = read(join("build", agent, kind, "index.html"));
-      for (const name of readdirSync(dir).filter((n) => n.endsWith(".md"))) {
-        const title = /^title: (.+)$/m.exec(
-          readFileSync(join(dir, name), "utf8"),
-        )?.[1];
-        if (!title)
-          throw new Error(`content/${agent}/${kind}/${name}: no title`);
+  test("each finding opens with its feed summary, has no title heading and ends in references", () => {
+    for (const finding of findings) {
+      const html = read(`build/findings/${finding.slug}/index.html`);
+      const body = html.slice(html.indexOf("<body"));
+      const opener = body.indexOf(finding.summary);
+      const crumb = body.indexOf('class="crumb');
+      const firstHeading = body.indexOf("<h2");
+      expect({
+        slug: finding.slug,
+        hasOpener: opener > crumb && crumb !== -1,
+        openerBeforeHeadings: firstHeading === -1 || opener < firstHeading,
+        hasNoTitle: !html.includes("<h1"),
+        hasReferences: html.includes(">References<"),
+        hasSource: html.includes('class="source'),
+      }).toEqual({
+        slug: finding.slug,
+        hasOpener: true,
+        openerBeforeHeadings: true,
+        hasNoTitle: true,
+        hasReferences: true,
+        hasSource: true,
+      });
+    }
+  });
+
+  test("never prints the removed internet section", () => {
+    for (const page of pages) {
+      expect({
+        page,
+        printed: read(join("build", page)).includes("What the internet said"),
+      }).toEqual({
+        page,
+        printed: false,
+      });
+    }
+  });
+
+  test("every internal reference resolves to a built file", () => {
+    for (const page of pages) {
+      const html = read(join("build", page));
+      for (const reference of references(html)) {
+        if (!reference.startsWith("/") || reference.startsWith("//")) continue;
+        const target = reference.endsWith("/")
+          ? join(reference.slice(1), "index.html")
+          : reference.slice(1);
         expect({
-          entry: `${agent}/${kind}/${name}`,
-          printed: html.includes(title),
+          page,
+          reference,
+          exists: existsSync(join(build, target)),
         }).toEqual({
-          entry: `${agent}/${kind}/${name}`,
-          printed: true,
+          page,
+          reference,
+          exists: true,
         });
       }
     }
   });
 
-  test("are the only pages besides the front page and the 404", () => {
-    const expected = [
-      "index.html",
-      ...kept.map(({ agent, kind }) => `${agent}/${kind}/index.html`),
-    ];
-    expect(pages.sort()).toEqual(expected.sort());
-  });
-});
-
-describe("the placeholder", () => {
-  test("ships no JavaScript, counted in the output", () => {
+  test("ships no JavaScript and fetches every subresource from its own origin", () => {
     expect(scripts).toEqual([]);
-  });
-
-  test("fetches every subresource from its own origin", () => {
     for (const page of pages) {
       const offOrigin = subresource(read(join("build", page))).filter(
         leavesOrigin,
@@ -144,8 +174,6 @@ describe("the 404 page", () => {
   });
 
   test("is read at any depth, so every reference starts at the site root", () => {
-    // A relative reference would resolve against the bogus path that asked for the page.
-    // Resolving each one from a deep base proves it lands where the rooted URL does.
     const deep = new URL("https://aivara.se/mimi/brainstorm/missing/page");
     for (const reference of references(read("build/404.html"))) {
       expect(new URL(reference, deep).pathname).toBe(

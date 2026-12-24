@@ -33,13 +33,14 @@ Two self-hosted latin subsets from `static/fonts/`, under the SIL Open Font Lice
 | lede    | Inter         | 17px   | 400    | 1.55 | —        | the statement's lede and a section lede |
 | body    | Inter         | 15px   | 400    | 1.65 | —        | prose and log entries                   |
 | small   | Inter         | 13.5px | 400    | 1.5  | —        | roles, summaries, meta                  |
-| label   | Inter         | 12px   | 500    | 1.4  | 0.08em   | the counts line and a log date          |
+| label   | Inter         | 12px   | 500    | 1.4  | 0.08em   | chart caption, references domain        |
+| post    | Inter         | 15px   | 400    | 1.55 | —        | a feed summary, 14.5px below 720px      |
 
 Below 720px, display and h2 scale with `clamp()` to 34px and 22px.
 
 ## Spacing
 
-The base unit is 8px, on a scale of 8, 16, 24, 40, 64 and 96.
+The base unit is 8px, on a scale of 8, 16, 24, 40, 64 and 96. The feed column is 720px including gutters on desktop, 342px viewport width below 720px.
 
 | Step | Used for                                                                             |
 | ---- | ------------------------------------------------------------------------------------ |
