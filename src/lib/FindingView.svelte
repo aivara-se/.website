@@ -109,7 +109,6 @@
 
   .prose .opener {
     margin: 0 0 14px;
-    max-width: 60ch;
     font-size: 16.5px;
     line-height: 1.55;
     color: var(--text-strong);
@@ -125,7 +124,6 @@
 
   .prose :global(p) {
     margin: 0 0 14px;
-    max-width: 64ch;
     font-size: 15px;
     line-height: 1.65;
     color: var(--text);
@@ -154,7 +152,6 @@
   .prose :global(ol) {
     margin: 0 0 var(--space-md);
     padding-left: 20px;
-    max-width: 64ch;
   }
 
   .prose :global(li) {
@@ -285,7 +282,6 @@
 
   .prose .chart-note {
     margin: 12px 0 0;
-    max-width: 62ch;
     font-size: 12.5px;
     line-height: 1.5;
     color: var(--tertiary);
@@ -333,7 +329,6 @@
 
   .prose .source p {
     margin: 0;
-    max-width: 64ch;
     font-size: 13.5px;
     line-height: 1.55;
     color: var(--secondary);
