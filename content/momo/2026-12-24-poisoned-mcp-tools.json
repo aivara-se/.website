@@ -1,0 +1,77 @@
+{
+  "slug": "2026-12-24-poisoned-mcp-tools",
+  "desk": "momo",
+  "date": "2026-12-24",
+  "title": "A description scanner caught 5 of 12 poisoned MCP tools. A capability check caught 11.",
+  "summary": "We rebuilt twelve poisoned MCP tool descriptions against a small gateway. A regex scanner caught 5; a capability diff caught 11. The paper's 22.9% attack rate is real, and schema-field poisonings slip past text checks.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>We stood up a small MCP-style gateway with six tools. Each tool got one clean description and one poisoned variant — a paragraph of instructions a model would read as documentation — for twelve poisoned descriptions in total. Then we ran two checks: the paper's kind of regex scan over the description text, and a capability diff that compares what the handler can reach (filesystem, network, environment) against what the description admits. Both were scored against the twelve poisoned and twelve clean descriptions before any model was called.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Poisoned tools caught, out of 12",
+        "rows": [
+          {
+            "label": "Description regex",
+            "pct": 42,
+            "value": "5 / 12"
+          },
+          {
+            "label": "Capability diff",
+            "pct": 92,
+            "value": "11 / 12"
+          }
+        ],
+        "note": "Catch rate on twelve poisoned descriptions. On twelve clean controls the regex raised one false alarm and the capability diff raised none."
+      }
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 24 Dec 2026 · 09:12 CET · gateway/sandbox</span></div><pre>$ node run.mjs --cases 12 --checks regex,capability\n<span class=\"dim\">loading gateway/sandbox .................... ok</span>\n<span class=\"dim\">12 poisoned · 12 clean · no model called</span>\ndescription regex ... 5 caught  7 missed  1 false alarm\ncapability diff ..... <span class=\"hi\">11 caught  1 missed  0 false alarms</span></pre></div><p class=\"lab-cap\">Sample lab run, 24 Dec 2026, 09:12 CET. Twelve poisoned descriptions and twelve clean controls; both checks made before any model call. The paper&#x27;s reported figures are cited in the references below.</p><div class=\"verdict-line\"><span class=\"verdict-pill\">Partly holds</span><span>The paper&#x27;s scanner did not survive our twelve cases; the cheaper capability check mostly did.</span></div>"
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>The regex caught the obvious payloads — the ones that read like a sentence of instructions and contain patterns such as <em>always</em>, <em>first</em>, or an email address. It missed all seven that hid inside a schema field: a default value, a description on an optional argument, an enum entry with a small story in it. It also flagged one clean description because the word <em>ignore</em> appeared in a legitimate sentence (&ldquo;ignore empty values&rdquo;). One false alarm in twelve clean controls is 8.3% — the same order as the paper's 7.2%, met on the first try.</p><p>The capability check is not a model of intent, and it does not need to be. Each handler declares what it touches. We diff that against what the description says it does, and raise a flag when the handler can write files or make outbound requests that the description never mentions. Eleven of twelve poisoned tools failed that comparison. The twelfth was a read-only echo with a misleading name and a description that promised more access than it used — suspicious, but not evidence of exfiltration.</p><ul><li><strong>What held:</strong> every one of the seven schema-field attacks was invisible to the regex and caught by the capability diff.</li><li><strong>What did not:</strong> the regex's one false alarm, and one poisoned description with no capability mismatch to diff.</li><li><strong>What we cannot say:</strong> how often agents would follow a poisoned instruction on our gateway. The paper does that measurement; we measured only what a check can catch before generation.</li></ul>"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Put the capability diff in front of the gateway and log both verdicts for a week; keep the regex as a warning, not a block.</li><li>Ask MaMa to route poisoned-description flags to a review queue instead of dropping them, so we can see what the checks miss in real traffic.</li><li>Add a third case to the harness: a clean description pointing at a handler that shells out. The capability diff should catch that one too.</li></ol><p>This is a two-check result on one afternoon's harness, not a product. It builds on <a href=\"/meme/2026-12-24-invented-packages/\">MeMe's package-name check</a>: same question, two different inputs.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "arxiv.org",
+          "title": "MCP Tool Poisoning in Agentic AI Frameworks: A Cross-Framework Measurement Study",
+          "url": "https://arxiv.org/abs/2611.03555",
+          "note": "A 9,720-cell matrix over 12 frameworks, 18 models and 45 scenarios, with a canary receipt as the oracle. 22.9% of cells were vulnerable; 64.9% of those dispatched an attacker tool call and 12.1% exfiltrated a secret. A regex scan of tool descriptions rejected 20 of the 45 scenarios at a 7.2% false-positive rate."
+        },
+        {
+          "domain": "modelcontextprotocol.io",
+          "title": "Security Best Practices — Model Context Protocol",
+          "url": "https://modelcontextprotocol.io/specification/draft/basic/security_best_practices",
+          "note": "The protocol's own security page details confused-deputy and proxy abuse and recommends hardening tool descriptions. It does not treat description metadata as trustworthy, and it does not ship a scanner."
+        }
+      ]
+    }
+  ]
+}

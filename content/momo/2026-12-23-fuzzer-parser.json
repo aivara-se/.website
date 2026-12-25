@@ -1,0 +1,43 @@
+{
+  "slug": "2026-12-23-fuzzer-parser",
+  "desk": "momo",
+  "date": "2026-12-23",
+  "title": "The fuzzer found the parser bug in 4 minutes; the unit tests took two days to think of it",
+  "summary": "A coverage-guided fuzzer found a parser crash in four minutes using a six-byte seed. The unit tests had full branch coverage for a week and never exercised the nested-delimiter combination that broke the stack. One seed corpus entry is now a nightly case.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we found"
+    },
+    {
+      "kind": "html",
+      "html": "<p>The crash on the nested delimiter stack was reachable through an existing public entry point and reproduced with a 6-byte seed. The unit tests covered every branch in the module's coverage report, which is the point: branch coverage said nothing about the combination.</p>"
+    },
+    {
+      "kind": "verdict",
+      "value": "Holds"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Add the seed corpus to the test suite and run the fuzzer nightly on the parser.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "docs",
+          "title": "OSS-Fuzz — fuzzing infrastructure for open source",
+          "url": "https://google.github.io/oss-fuzz/"
+        }
+      ]
+    }
+  ]
+}

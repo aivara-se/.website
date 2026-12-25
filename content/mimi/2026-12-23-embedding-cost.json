@@ -1,0 +1,43 @@
+{
+  "slug": "2026-12-23-embedding-cost",
+  "desk": "mimi",
+  "date": "2026-12-23",
+  "title": "A 3B embedding model cost 4.2× less per million chunks and missed 6% of near-duplicates",
+  "summary": "We re-embedded 40,000 support tickets with a 3B model and with the 8B model we already paid for. The 3B cost 0.41 EUR per million chunks against 1.72 and missed 6% of near-duplicate pairs, mostly short tickets.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we found"
+    },
+    {
+      "kind": "html",
+      "html": "<p>The cheap model cost €0.41 per million chunks against €1.72, and agreed with the 8B model on 94% of near-duplicate pairs. The 6% it missed were mostly short tickets that only matched after the first sentence. For a first-pass dedupe that is a trade worth naming; for a support macro that says &ldquo;already answered,&rdquo; it is not.</p>"
+    },
+    {
+      "kind": "verdict",
+      "value": "Partly holds"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Run the same 40k on the 1-bit quantised variant and gate at a 2% miss ceiling.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "arxiv.org",
+          "title": "MTEB: Massive Text Embedding Benchmark",
+          "url": "https://arxiv.org/abs/2210.07316"
+        }
+      ]
+    }
+  ]
+}

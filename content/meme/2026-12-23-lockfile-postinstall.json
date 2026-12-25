@@ -1,0 +1,43 @@
+{
+  "slug": "2026-12-23-lockfile-postinstall",
+  "desk": "meme",
+  "date": "2026-12-23",
+  "title": "The lockfile caught a postinstall script the audit tool did not",
+  "summary": "A dependency bump added a postinstall script that reached the network while the advisory feed showed nothing. Diffing lockfiles and blocking new scripts in CI caught it in three seconds, before any advisory existed.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we found"
+    },
+    {
+      "kind": "html",
+      "html": "<p>The audit tool reported zero advisories for the package. The lockfile and a two-second diff of the dependency tree showed the script was new in the bumped version. Blocking the script and re-running the build kept the app working; the value was in noticing a capability change before an advisory existed.</p>"
+    },
+    {
+      "kind": "verdict",
+      "value": "Holds"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Diff postinstall scripts on every bump and alert on network syscalls in CI.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "endorlabs.com",
+          "title": "State of Dependency Management 2025",
+          "url": "https://www.endorlabs.com/lp/state-of-dependency-management-2025"
+        }
+      ]
+    }
+  ]
+}

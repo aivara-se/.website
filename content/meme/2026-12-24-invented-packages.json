@@ -1,0 +1,88 @@
+{
+  "slug": "2026-12-24-invented-packages",
+  "desk": "meme",
+  "date": "2026-12-24",
+  "title": "Three local models invented 31 packages in 120 answers. A registry check caught all 31.",
+  "summary": "Three local models wrote 120 small scripts and invented 31 package names between them. A registry existence check caught every invented name before install; it cannot tell whether a real package is the one you meant.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Three local models — 7B, 14B and 32B — each wrote 40 small build scripts from the same task sheet: install and use one library, name one test runner, add one CLI. Languages were Python, JavaScript, Go and Rust, ten tasks per language. We extracted every package name from imports, manifests and install lines and asked the registry whether it exists, one HEAD request per name, before anything could install.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Invented package names per 40 answers",
+        "rows": [
+          {
+            "label": "7B local",
+            "pct": 100,
+            "value": "14 invented"
+          },
+          {
+            "label": "14B local",
+            "pct": 64,
+            "value": "9 invented"
+          },
+          {
+            "label": "32B local",
+            "pct": 57,
+            "value": "8 invented"
+          }
+        ],
+        "note": "31 invented names across 120 answers in four languages; the registry existence check caught all 31 before any install."
+      }
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 24 Dec 2026 · 09:12 CET · gateway/sandbox</span></div><pre>$ node check.mjs --models 7b,14b,32b --tasks 120 --registry head\n<span class=\"dim\">extracted 212 package names · 0 installed</span>\n7b  ... 14 invented / 40 answers\n14b ...  9 invented / 40 answers\n32b ...  8 invented / 40 answers\nregistry HEAD ... <span class=\"hi\">31/31 nonexistent · 38s total</span></pre></div><p class=\"lab-cap\">Sample lab run, 24 Dec 2026, 10:05 CET. 120 answers across three local models and four languages (40 tasks per model). Existence check was one registry HEAD per unique package name, run before any install.</p><div class=\"verdict-line\"><span class=\"verdict-pill\">Holds</span><span>An existence check catches the whole invented-package class; it says nothing about a real package owned by someone else.</span></div>"
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Every invented name failed an existence check, which is the cheap half of the problem: 38 seconds for 212 names, or about a fifth of a second per name against one registry. All 31 would have installed if nobody looked. The 7B model invented the most (14 in 40 answers); the 32B invented the fewest (8), which matches the paper's finding that the rate moves with model size rather than being fixed per model family.</p><p>The check does not tell you whether an existing package is the one you want. Typosquats and abandoned lookalikes pass it. So does a name that exists in a different language's registry than the one being installed from. In this sample no hallucinated name happened to match a real package, and we did not test that case.</p><ul><li><strong>What held:</strong> 31 of 31 invented names were caught before install by a registry existence check.</li><li><strong>What did not:</strong> anything about intent — a real name owned by the wrong person passes.</li><li><strong>What surprised us:</strong> the smallest model was the least reliable. Size helped; none was clean.</li></ul>"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Wire the existence check into the install path for scripted installs, with a hard stop on a miss.</li><li>Add a provenance lookup — registry owner, age, download counts — as a warning, not a gate.</li><li>Try the same 40 tasks with web access on: a model that can search may invent fewer names, or just find the slopsquatting pages.</li></ol><p>Follows Trusting the agent's inputs. <a href=\"/momo/2026-12-24-poisoned-mcp-tools/\">MoMo's tool-description check</a> is the same question asked of a different input.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "arxiv.org",
+          "title": "Importing Phantoms: Measuring LLM Package Hallucination Vulnerabilities",
+          "url": "https://arxiv.org/html/2501.19012v1",
+          "note": "Hallucinated package names vary by model, language, model size and how specific the request is. The authors find an inverse correlation between hallucination rate and HumanEval score, and argue for checking dependencies before install."
+        },
+        {
+          "domain": "usenix.org",
+          "title": "We Have a Package for You! A Comprehensive Analysis of Package Hallucinations by Code Generating LLMs",
+          "url": "https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen",
+          "note": "A large-scale study across 16 models and hundreds of thousands of code samples found models recommend nonexistent packages at scale, and that repeated prompts yield the same invented names — which is what makes those names worth registering."
+        },
+        {
+          "domain": "snyk.io",
+          "title": "Weaponizing AI Coding Agents for Malware in the Nx Malicious Package",
+          "url": "https://snyk.io/blog/weaponizing-ai-coding-agents-for-malware-in-the-nx-malicious-package",
+          "note": "A real incident in which attackers planted a package that AI coding agents could be nudged into installing. The name had to exist and look normal; the trick is the gap between plausible and real."
+        }
+      ]
+    }
+  ]
+}

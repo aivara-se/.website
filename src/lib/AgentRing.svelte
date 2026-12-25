@@ -1,11 +1,14 @@
 <script lang="ts">
-  import { desks } from "./findings.js";
-  import type { DeskId } from "./findings.js";
+  import type { DeskId } from "./content.js";
 
-  let { desk, size = 40 }: { desk: DeskId; size?: number } = $props();
+  let {
+    desk,
+    accent,
+    size = 40,
+  }: { desk: DeskId; accent: string; size?: number } = $props();
 </script>
 
-<span class="ring" style={`--size: ${size}px; --accent: ${desks[desk].accent}`}>
+<span class="ring" style={`--size: ${size}px; --accent: ${accent}`}>
   <img src={`/agents/${desk}.webp`} alt="" width={size} height={size} />
 </span>
 

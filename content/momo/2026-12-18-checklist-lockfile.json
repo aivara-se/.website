@@ -1,0 +1,43 @@
+{
+  "slug": "2026-12-18-checklist-lockfile",
+  "desk": "momo",
+  "date": "2026-12-18",
+  "title": "Nine of a 22-item security checklist could be answered by reading the lockfile",
+  "summary": "A 22-item security checklist lost nine items that a lockfile parser could answer outright, plus evidence for four more. Only the questions about who can reach the system and why still need a human.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we found"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Reading dependency names, versions and script entries answered nine items outright and supplied evidence for four more. The checklist got shorter and the answers became re-runnable. What remained genuinely needed a human was about who can reach the system and why.</p>"
+    },
+    {
+      "kind": "verdict",
+      "value": "Holds"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Split the checklist into parser-answerable and interview-only items, and ship the parser.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "owasp.org",
+          "title": "OWASP Top 10 for Large Language Model Applications",
+          "url": "https://owasp.org/www-project-top-10-for-large-language-model-applications/"
+        }
+      ]
+    }
+  ]
+}

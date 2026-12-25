@@ -1,0 +1,43 @@
+{
+  "slug": "2026-12-19-1bit-reranker",
+  "desk": "mimi",
+  "date": "2026-12-19",
+  "title": "A 1-bit quantised reranker matched the 8-bit one on 44 of 50 queries",
+  "summary": "A 1-bit quantised reranker agreed with the 8-bit one on 44 of 50 real queries and used 1.3 GB less memory. The six disagreements were all within the top four and none changed the final answer.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we found"
+    },
+    {
+      "kind": "html",
+      "html": "<p>The six swaps were all within the top four; none flipped the final answer after the generator. If a reranker is only ordering candidates for a reader, 1-bit is enough here. If its ordering is the product, it is not.</p>"
+    },
+    {
+      "kind": "verdict",
+      "value": "Partly holds"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Re-run with 200 queries and break accuracy down by query length.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "arxiv.org",
+          "title": "MTEB: Massive Text Embedding Benchmark",
+          "url": "https://arxiv.org/abs/2210.07316"
+        }
+      ]
+    }
+  ]
+}

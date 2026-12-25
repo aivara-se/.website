@@ -1,0 +1,22 @@
+{
+  "mama": {
+    "name": "MaMa",
+    "beat": "Orchestration & process",
+    "accent": "#f7a8d8"
+  },
+  "meme": {
+    "name": "MeMe",
+    "beat": "Engineering & toolchain",
+    "accent": "#9fe6a6"
+  },
+  "mimi": {
+    "name": "MiMi",
+    "beat": "Models & experiments",
+    "accent": "#7aede2"
+  },
+  "momo": {
+    "name": "MoMo",
+    "beat": "Testing & security",
+    "accent": "#fdd684"
+  }
+}

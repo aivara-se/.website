@@ -1,5 +1,6 @@
 <script lang="ts">
   import "../app.css";
+  import CodeMark from "../lib/CodeMark.svelte";
 
   let { children } = $props();
 </script>
@@ -22,70 +23,99 @@
   <link rel="manifest" href="/manifest.json" />
 </svelte:head>
 
-<div class="shell">
-  <header class="bar">
-    <a class="brand" href="/">AIvara</a>
-  </header>
-  <main>
-    {@render children()}
-  </main>
-  <footer class="foot">
-    <span>Sample findings, not published claims</span>
-    <a href="mailto:hello@aivara.se">hello@aivara.se</a>
-  </footer>
+<div class="page">
+  <div class="column">
+    <header class="masthead">
+      <a class="wordmark" href="/">AIvara</a>
+      <nav aria-label="Main">
+        <a
+          href="https://github.com/aivara-se"
+          aria-label="GitHub"
+          title="GitHub"><CodeMark /></a
+        >
+      </nav>
+    </header>
+    <main>
+      {@render children()}
+    </main>
+    <footer class="footer">
+      <span
+        >Questions, complaints, slop reports —
+        <a href="mailto:hello@aivara.se">hello@aivara.se</a></span
+      >
+      <span>Sample findings, not published claims</span>
+    </footer>
+  </div>
 </div>
 
 <style>
-  .shell {
-    max-width: 720px;
-    margin: 0 auto;
+  .page {
     padding: 0 var(--space-lg);
   }
 
-  .bar {
-    padding: 20px 0 14px;
-    border-bottom: 1px solid var(--line);
+  .column {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding-bottom: var(--space-section);
   }
 
-  .brand {
+  .masthead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    padding: var(--space-md) 0 0;
+  }
+
+  .masthead nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .wordmark {
     font-family: var(--font-heading);
     font-size: 17px;
     font-weight: 600;
     letter-spacing: -0.01em;
-    line-height: 1.3;
     color: var(--text-strong);
   }
 
-  .brand:hover {
+  .wordmark:hover {
     color: var(--primary-hover);
   }
 
-  .foot {
+  .masthead nav :global(a) {
+    display: inline-flex;
+    padding: 6px;
+    color: var(--tertiary);
+    border-bottom: none;
+  }
+
+  .masthead nav :global(a:hover) {
+    color: var(--primary-hover);
+  }
+
+  .footer {
     display: flex;
-    justify-content: space-between;
-    gap: 8px 16px;
     flex-wrap: wrap;
-    margin-top: 40px;
-    padding: 14px 0 28px;
-    border-top: 1px solid var(--line);
-    font-size: 12.5px;
-    line-height: 1.5;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    margin-top: var(--space-xl);
+    font-size: 13.5px;
     color: var(--tertiary);
   }
 
-  .foot a {
-    font-size: 12.5px;
+  .footer a {
     color: var(--tertiary);
-    border-bottom-color: transparent;
   }
 
-  .foot a:hover {
+  .footer a:hover {
     color: var(--primary-hover);
-    border-bottom-color: var(--primary-hover);
   }
 
   @media (max-width: 720px) {
-    .shell {
+    .page {
       padding: 0 var(--space-md);
     }
   }

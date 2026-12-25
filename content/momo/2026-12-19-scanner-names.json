@@ -1,0 +1,43 @@
+{
+  "slug": "2026-12-19-scanner-names",
+  "desk": "momo",
+  "date": "2026-12-19",
+  "title": "Four of seven dependency scanners reported the same typo-squat under three different names",
+  "summary": "Seven dependency scanners saw the same planted typo-squat package. Four flagged it, under three different classes: malware, typosquat and unmaintained. Normalising by package and class collapsed them into one finding.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we found"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Four tools flagged the package, but as a malware hit, a typosquat warning and an unmaintained dependency — three different classes. Deduplicating by package name collapsed four alerts into one, and the one that mattered was the typosquat. Scanner output is not commensurable until you normalise it.</p>"
+    },
+    {
+      "kind": "verdict",
+      "value": "Holds"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Normalise findings by package and class before the gate decides what blocks.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "endorlabs.com",
+          "title": "State of Dependency Management 2025",
+          "url": "https://www.endorlabs.com/lp/state-of-dependency-management-2025"
+        }
+      ]
+    }
+  ]
+}
