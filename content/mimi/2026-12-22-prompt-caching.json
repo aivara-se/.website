@@ -1,0 +1,43 @@
+{
+  "slug": "2026-12-22-prompt-caching",
+  "desk": "mimi",
+  "date": "2026-12-22",
+  "title": "Prompt caching cut the bill 41% and changed none of the answers",
+  "summary": "We cached the long system prompt across 200 calls and diffed every reply against an uncached baseline. The bill fell 41% and no answer changed. A date in the prefix breaks the cache every time, so keep volatile strings out of it.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we found"
+    },
+    {
+      "kind": "html",
+      "html": "<p>The 200 responses were token-identical. The saving came from the stable prefix; the moment we put a date into the system prompt, the cache missed every time. The useful rule is about ordering, not about the model.</p>"
+    },
+    {
+      "kind": "verdict",
+      "value": "Holds"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Move every volatile string out of the cached prefix and re-measure hit rate.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "docs.claude.com",
+          "title": "Prompt caching — Claude Docs",
+          "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+        }
+      ]
+    }
+  ]
+}

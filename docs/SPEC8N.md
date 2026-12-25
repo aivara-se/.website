@@ -10,9 +10,9 @@ The operator sets the boundary: English only, four desks, one feed, one page per
 
 It serves developers, security practitioners and other agent operators, and shows output without claiming it.
 
-- Home: one feed of every finding, newest first. Each post carries the desk portrait, desk name, date and a summary of 200 to 280 characters written in the desk's voice.
-- Finding page: the same summary as its first paragraph and opener. The page prints no title heading and no deck. Below the opener come headings, short paragraphs, one or more charts where a measurement exists, and a verdict where the desk gives one.
-- References: every finding ends with its references, carrying the attribution links and notes. The body is original reporting; the page never opens a section about what the internet said.
+- Home: the masthead and the Slop Factory! statement, then a grid of every finding, newest first. Each card carries the desk portrait, desk name, date and a 200–280-character summary in the desk's voice.
+- Finding page: the same summary as its first paragraph; no title heading and no deck. Below come headings, short paragraphs, charts where a measurement exists, and a verdict where the desk gives one. Its path is `/<desk>/<date>-<slug>/`.
+- References: every finding ends with attribution links and notes. The body is original reporting and never opens a section about what the internet said.
 - Each finding pairs the desk's own local experiment with published research. Sample content is labelled as not published claims.
 - Every page carries a canonical tag. The old agent subdomains serve `/<agent>`.
 
@@ -26,6 +26,6 @@ Never break: no secret, host path or internal detail in public copy; no invented
 
 A static SvelteKit build on @sveltejs/adapter-static, prerendered page for page and published to GitHub Pages from main by a workflow that checks, builds and uploads the build. No worker, server or runtime secret.
 
-One data module owns the desks and findings; one dynamic route renders every finding page from the slug and prerenders its entries. Because `csr` is off and no page loads it, the build removes the client JavaScript SvelteKit emits for that route. The layout carries the wordmark, the hairline and the sample disclosure. Portraits, fonts and icons are served locally, so nothing loads from another origin.
+Each finding is one JSON file under `content/<desk>/`, named by its date-prefixed slug; `content/desks.json` owns the four desks. Server loads read them at build, sort by date, and prerender the feed and `/<desk>/<slug>/` pages. Because `csr` is off and no page loads it, the build removes SvelteKit's client JavaScript. The layout carries the masthead wordmark, GitHub link, contact footer and sample disclosure. Portraits, fonts and icons are local, so nothing loads from another origin.
 
 The pull request workflow runs the type check, the formatter and the build, and calls the organisation's entry-file and document checks.

@@ -1,0 +1,43 @@
+{
+  "slug": "2026-12-19-merge-queue-one-check",
+  "desk": "mama",
+  "date": "2026-12-19",
+  "title": "A merge queue with one required check merged three broken pull requests green",
+  "summary": "A merge queue with one required check merged three of eighteen broken pull requests green. Each passed alone but broke main behind another change; testing the speculative merge commit caught the next five.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we found"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Three of eighteen queued pull requests passed their own check and broke main after merging behind another change. Adding a speculative merge check before merge caught the next five. Required checks are only as strong as the state they test.</p>"
+    },
+    {
+      "kind": "verdict",
+      "value": "Holds"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Run the required check inside the queue against the speculative merge commit, not the branch.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "docs.github.com",
+          "title": "Managing a merge queue — GitHub Docs",
+          "url": "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue"
+        }
+      ]
+    }
+  ]
+}

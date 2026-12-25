@@ -1,23 +1,23 @@
 <script lang="ts">
   import AgentRing from "./AgentRing.svelte";
-  import { desks } from "./findings.js";
-  import type { Finding } from "./findings.js";
+  import type { Desk, Finding } from "./content.js";
 
-  let { finding }: { finding: Finding } = $props();
-
-  const desk = $derived(desks[finding.desk]);
+  let { finding, desk }: { finding: Finding; desk: Desk } = $props();
 </script>
 
 <svelte:head>
   <title>{finding.title} — {desk.name} — AIvara</title>
   <meta name="description" content={finding.summary} />
-  <link rel="canonical" href={`https://aivara.se/findings/${finding.slug}/`} />
+  <link
+    rel="canonical"
+    href={`https://aivara.se/${finding.desk}/${finding.slug}/`}
+  />
 </svelte:head>
 
 <article class="finding" style={`--accent: ${desk.accent}`}>
   <div class="crumb">
     <span class="tag">
-      <AgentRing desk={finding.desk} size={24} />
+      <AgentRing desk={finding.desk} accent={desk.accent} size={24} />
       <span class="agent">{desk.name}</span>
     </span>
     <span class="date">{finding.dateLabel}</span>

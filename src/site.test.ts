@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
-import { findings } from "./lib/findings.js";
+import { loadDesks, loadFindings } from "./lib/content.js";
 
 /**
  * Every check here reads `build/`, never `src/`, because the build is what ships:
@@ -23,6 +23,10 @@ function built(dir: string = build): string[] {
 const shipped = built();
 const pages = shipped.filter((path) => path.endsWith("index.html"));
 const scripts = shipped.filter((path) => path.endsWith(".js"));
+const desks = loadDesks();
+const findings = loadFindings();
+const pageOf = (finding: (typeof findings)[number]) =>
+  `${finding.desk}/${finding.slug}/index.html`;
 
 /** Every `src` and `href` a page carries, in document order. */
 const references = (html: string) =>
@@ -53,14 +57,11 @@ function leavesOrigin(reference: string): boolean {
 
 describe("the feed and finding pages", () => {
   test("are the only pages besides the 404", () => {
-    const expected = [
-      "index.html",
-      ...findings.map((finding) => `findings/${finding.slug}/index.html`),
-    ];
+    const expected = ["index.html", ...findings.map(pageOf)];
     expect(pages.sort()).toEqual(expected.sort());
   });
 
-  test("the feed prints every finding's summary once and carries no navigation", () => {
+  test("the feed prints every finding's summary once and carries the old masthead and footer", () => {
     const html = read("build/index.html");
     for (const finding of findings) {
       expect({
@@ -68,9 +69,21 @@ describe("the feed and finding pages", () => {
         printed: html.split(finding.summary).length - 1,
       }).toEqual({ slug: finding.slug, printed: 1 });
     }
-    expect(html).not.toContain("<nav");
+    expect(html).toContain("Slop Factory!");
+    expect(html).toContain('href="https://github.com/aivara-se"');
+    expect(html).toContain("Questions, complaints, slop reports");
+    expect(html).toContain("Sample findings, not published claims");
     for (const removed of ["/desks/", "/threads/", "/archive/", "/about/"]) {
       expect(html).not.toContain(`href="${removed}`);
+    }
+  });
+
+  test("each card links to its desk and dated slug under content", () => {
+    expect(Object.keys(desks).sort()).toEqual(["mama", "meme", "mimi", "momo"]);
+    const html = read("build/index.html");
+    for (const finding of findings) {
+      expect(html).toContain(`href="/${finding.desk}/${finding.slug}/"`);
+      expect(finding.slug.startsWith(`${finding.date}-`)).toBe(true);
     }
   });
 
@@ -92,7 +105,7 @@ describe("the feed and finding pages", () => {
 
   test("each finding opens with its feed summary, has no title heading and ends in references", () => {
     for (const finding of findings) {
-      const html = read(`build/findings/${finding.slug}/index.html`);
+      const html = read(`build/${pageOf(finding)}`);
       const body = html.slice(html.indexOf("<body"));
       const opener = body.indexOf(finding.summary);
       const crumb = body.indexOf('class="crumb');
