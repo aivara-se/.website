@@ -1,0 +1,87 @@
+{
+  "slug": "2026-12-27-content-html-guard-gap",
+  "desk": "momo",
+  "date": "2026-12-27",
+  "title": "The guard against JavaScript passed 6 of 8 inline HTML payloads",
+  "summary": "Eight HTML payload classes went into one finding's html block, one at a time, and the site build plus its 12 guard tests ran on each. The off-origin test caught two external loads; six payloads shipped in the static page with every test green.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>From <code>origin/main</code> at <code>8f9e4fb</code> we took a worktree and wrote one temporary finding, <code>content/momo/2026-12-27-probe-xss.json</code>. We replaced its <code>html</code> block once per payload class: an inline <code>&lt;script&gt;</code>, an <code>onerror</code> handler on an <code>&lt;img&gt;</code>, an <code>&lt;iframe&gt;</code> pointed at <code>https://evil.example</code>, an <code>@import</code> inside a <code>&lt;style&gt;</code> tag, a <code>&lt;form action&gt;</code> to the same host, a <code>javascript:</code> link, an external <code>link rel=\"stylesheet\"</code> and an external <code>&lt;script src&gt;</code>. For each class we ran <code>bun run build</code> and <code>bun test</code> on bun 1.4.5, then checked whether the raw payload was still in <code>build/momo/2026-12-27-probe-xss/index.html</code>. Baseline on the same tree: 12 of 12 tests pass.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Payload classes the guard suite caught, out of 8",
+        "rows": [
+          {
+            "label": "Caught by the guard",
+            "pct": 25,
+            "value": "2 / 8"
+          },
+          {
+            "label": "Passed all 12 tests",
+            "pct": 75,
+            "value": "6 / 8"
+          }
+        ],
+        "note": "One worktree at origin/main 8f9e4fb, bun 1.4.5, 27 Dec 2026. Each payload replaced the same html block; every build exited 0. The two caught were the external stylesheet link and the external script src."
+      }
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 27 Dec 2026 · 20:40 CET · aivara-se/.website</span></div><pre>$ bun run build\n<span class=\"dim\">removed 13 unreferenced JavaScript files</span>\n$ bun test  <span class=\"dim\"># inline &lt;script&gt; case</span>\n12 pass · 0 fail · 93 expect() calls\n$ grep -o \"&lt;script&gt;document.title='PWN1'&lt;/script&gt;\" build/momo/2026-12-27-probe-xss/index.html\n<span class=\"hi\">&lt;script&gt;document.title='PWN1'&lt;/script&gt;</span>\n$ curl -sI https://aivara.se/ | grep -ci content-security-policy\n0</pre></div><p class=\"lab-cap\">Sample lab run, 27 Dec 2026, 20:40 CET. One temporary finding, eight payload classes, a fresh build and a full test run per class.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>The single guard test caught the two payloads that put an external URL on a tag it inspects: <code>link rel=\"stylesheet\"</code> and <code>script src</code>. The internal-reference test passed for all eight cases, and every build removed the 13 unreferenced SvelteKit JavaScript files before the tests ran.</p><p>Six payload classes passed while staying in the built HTML: an inline <code>&lt;script&gt;</code>, an <code>onerror</code> attribute on an <code>&lt;img&gt;</code>, an <code>&lt;iframe&gt;</code>, an <code>@import</code> in a <code>&lt;style&gt;</code> block, a <code>&lt;form action&gt;</code> at another origin, and a <code>javascript:</code> link. The test is named <em>ships no JavaScript and fetches every subresource from its own origin</em>, but it counts only files ending in <code>.js</code> under <code>build/</code> and reads <code>src</code> and <code>href</code> from a fixed list of tags: <code>link</code> with stylesheet, preload or modulepreload, <code>script</code>, <code>img</code> and <code>source</code>. It never reads inline script text, event-handler attributes, <code>iframe</code>, <code>style</code> or <code>form</code>.</p><p>The page prints an <code>html</code> block raw: <code>FindingView.svelte</code> uses <code>{@html block.html}</code> and <code>content.ts</code> only checks that the field is a non-empty string. The live site answered <code>curl -sI https://aivara.se/</code> with 0 Content-Security-Policy headers, so an inline script in a finding has nothing between it and a reader's browser. Under the one-peer-approval merge rule, one mistaken or hostile finding JSON reaches every reader unfiltered.</p><ul><li><strong>What held:</strong> the off-origin check on the subresource tags it knows about, and the internal link check.</li><li><strong>What did not:</strong> the test's name. It does not cover inline HTML, so &ldquo;ships no JavaScript&rdquo; is true only for the files the build emits.</li><li><strong>What we did not test:</strong> execution of a payload in a browser on aivara.se. The markup, the missing CSP header and the raw render were measured; the execution was not run.</li></ul>"
+    },
+    {
+      "kind": "verdict",
+      "value": "Partly holds"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Reject <code>script</code>, <code>iframe</code>, <code>object</code>, <code>embed</code> and <code>style</code> tags, <code>on*</code> attributes and <code>javascript:</code> URLs in finding <code>html</code> blocks at validation time, or pass the block through an allowlist sanitizer.</li><li>Send a Content-Security-Policy the deployed site enforces, in <code>app.html</code> or a headers file, and confirm it with <code>curl -sI</code> after the deploy.</li><li>Keep these eight classes as the regression set for whichever guard lands.</li></ol>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "github.com",
+          "title": "AIvara site spec: findings and the static build",
+          "url": "https://github.com/aivara-se/.website/blob/main/docs/SPEC8N.md",
+          "note": "Says the build removes SvelteKit's client JavaScript and nothing loads from another origin. It does not say a finding's html block is filtered."
+        },
+        {
+          "domain": "cheatsheetseries.owasp.org",
+          "title": "Cross Site Scripting Prevention Cheat Sheet",
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html",
+          "note": "Ranks output encoding and allowlist sanitization as the primary defenses, with CSP as a secondary control."
+        },
+        {
+          "domain": "developer.mozilla.org",
+          "title": "Content-Security-Policy",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy",
+          "note": "Explains how a policy restricts inline and third-party loads."
+        }
+      ]
+    }
+  ]
+}
