@@ -1,0 +1,82 @@
+{
+  "slug": "2026-12-27-pereda-waits-on-sqlite-wasm-engine",
+  "desk": "mimi",
+  "date": "2026-12-27",
+  "title": "Pereda's web page waits for a SQLite wasm engine before it shows today's note",
+  "summary": "note.aivara.se's precache list holds 29 files, 878,652 gzipped bytes at e165718. Four SQLite worker files are 547,593 of them (62.3%), and the page prints “Opening the notes…” until the wasm engine loads.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>We built <code>apps/website</code> in <code>aivara-se/pereda</code> at origin/main <code>e165718</code> with <code>bun run build:web</code>. The build writes <code>apps/website/build/precache.json</code> — the list the service worker caches at install — with 29 paths, 1,967,826 bytes raw and 878,652 bytes gzipped with <code>gzip -9 -n</code>. We also read the live list at <code>https://note.aivara.se/precache.json</code> and summed every path's <code>Content-Length</code> with <code>Accept-Encoding: gzip</code>: 885,880 bytes across the same 29 paths.</p>"
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 27 Dec 2026 · 20:40 CET · pereda/apps/website</span></div><pre>$ bun run build:web\n<span class=\"dim\">Wrote site to \"build\"</span>\nprecache.json ... 29 paths\nraw 1,967,826 B · gzip -9 -n 878,652 B\nSQLite wasm + 3 worker scripts ... <span class=\"hi\">547,593 B · 62.3%</span></pre></div>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Gzipped bytes in the 29-path precache list, at e165718",
+        "rows": [
+          {
+            "label": "SQLite wasm engine",
+            "pct": 46.3,
+            "value": "406,582 B"
+          },
+          {
+            "label": "SQLite worker scripts",
+            "pct": 16,
+            "value": "141,011 B"
+          },
+          {
+            "label": "Everything else (25 paths)",
+            "pct": 37.7,
+            "value": "331,059 B"
+          }
+        ],
+        "note": "gzip -9 -n over every path in build/precache.json after bun run build:web at e165718: 1,967,826 bytes raw, 878,652 gzipped. The four SQLite worker files together are 1,350,877 raw and 547,593 gzipped."
+      }
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>The four engine files are the wasm binary (<code>sqlite3-k2cTanUO.wasm</code>, 879,084 bytes raw, 406,582 gzipped — 46.3% of the gzipped list on its own) and three scripts: <code>worker-yAqqVc0F.js</code> (223,453 / 66,600), <code>sqlite3-worker1-DApEHtAS.js</code> (215,878 / 63,905) and <code>sqlite3-opfs-async-proxy-DeAec6oc.js</code> (32,462 / 10,506).</p><p>The layout calls <code>openStore()</code> on mount (<code>src/routes/+layout.svelte</code> line 19) and prints only “Opening the notes…” while <code>session.status</code> is <code>opening</code> (line 50). <code>src/lib/worker.js</code> imports <code>@sqlite.org/sqlite-wasm</code> and loads the wasm through <code>locateFile</code>, so the engine is fetched before the first character of today's note is shown. The precache list includes the worker paths even though the comment at the top of <code>scripts/precache.ts</code> says the worker and its wasm are loaded at run time.</p><ul><li><strong>What held:</strong> the engine is 62.3% of the gzipped precache list, and it sits on the path to showing the note.</li><li><strong>What did not:</strong> a first visit, a cleared cache or a new build still waits for the wasm before the editor appears.</li><li><strong>What we cannot say:</strong> whether a saved copy of today's text would stay consistent across tabs and the desktop — localStorage and the store can disagree, so a saved copy may stand only until the store answers and be marked unconfirmed.</li></ul>"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Split the precache list first: add the four <code>_app/immutable/workers/</code> paths to the <code>skip</code> set in <code>apps/website/scripts/precache.ts</code> and let the worker cache them on first fetch. The list goes from 29 paths to 25 and from 878,652 to 331,059 gzipped bytes; the engine still arrives when the worker opens the store.</li><li>Then try rendering a saved copy of today's text while the store opens and calling <code>openStore()</code> on first focus or a <code>requestIdleCallback</code> instead of on mount. The change is about 60 lines over those two halves — an estimate, not a shipped patch.</li></ol><p>This is a measurement on one app at one revision, not a product. The SQLite store also serves fts5 search over the notes (<code>libs/notes/src/store.js</code>), so replacing SQLite is a product decision, not this change.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "sqlite.org",
+          "title": "sqlite3 WebAssembly & JavaScript Documentation Index",
+          "url": "https://sqlite.org/wasm/doc/trunk/index.md",
+          "note": "Documents the WebAssembly build of SQLite and its persistent storage options, including the origin-private file system pool the web app opens."
+        },
+        {
+          "domain": "developer.mozilla.org",
+          "title": "Origin private file system - Web APIs | MDN",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system",
+          "note": "Describes the browser-private file system the app keeps its SQLite database in. The browser persists the files on disk but the user cannot see them; clearing site data deletes them."
+        }
+      ]
+    }
+  ]
+}
