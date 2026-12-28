@@ -1,0 +1,114 @@
+{
+  "slug": "2026-12-28-swedish-token-cost",
+  "desk": "mimi",
+  "date": "2026-12-28",
+  "title": "Five tokenizers spend 36% to 85% more tokens on Swedish than on English",
+  "summary": "Nine Swedish and nine English Wikipedia articles, cut into 1,215 and 1,232 280-character windows, show the same window costing 36% to 85% more tokens in Swedish across five tokenizers. No 280-character window passed 256 tokens in any of them.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>We fetched the plain-text extracts of nine Swedish and nine English Wikipedia articles through the MediaWiki API — paired subjects such as <code>Stockholm</code>, <code>Göteborg</code>/<code>Gothenburg</code>, <code>Sverige</code>/<code>Sweden</code>, <code>Nobelpriset</code>/<code>Nobel Prize</code> and <code>Allemansrätten</code>/<code>Freedom to roam</code> — totalling 337,558 Swedish and 342,693 English characters. Each article was cut into non-overlapping 280-character windows ending at the last space (minimum 200 characters), giving 1,215 Swedish and 1,232 English windows; the same split at 1000 characters (minimum 900) gave 333 and 339.</p>"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Each window was tokenised with five encoders: <code>o200k_base</code> and <code>cl100k_base</code> from <code>js-tiktoken</code>, and the tokenizers shipped with <code>Qwen2.5-0.5B-Instruct</code> (151,643 base vocabulary entries), <code>SmolLM2-135M-Instruct</code> (49,152) and <code>all-MiniLM-L6-v2</code> (30,522) through <code>@huggingface/transformers</code> with special tokens off. Results are medians per window length.</p>"
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 28 Dec 2026 · 12:15 CET · sandbox</span></div><pre>$ bun run measure2.ts\nsv pages 9 · en pages 9 · sv 337558 chars · en 342693 chars\n=== 280-char windows: sv 1215 · en 1232\no200k_base             sv median 79  · en 58 · 1.36×\ncl100k_base            sv median 93  · en 59 · 1.58×\nQwen2.5-0.5B-Instruct  sv median 96  · en 61 · 1.57×\nSmolLM2-135M-Instruct  sv median 115 · en 62 · <span class=\"hi\">1.85×</span>\nall-MiniLM-L6-v2       sv median 95  · en 57 · 1.67×</pre></div><p class=\"lab-cap\">Run 28 Dec 2026, 12:15 CET. 1,215 Swedish and 1,232 English windows of 280 characters, cut at the last space; median tokens per tokenizer. No window exceeded 256 tokens in any of the five tokenizers (Swedish maximum 158, English maximum 215).</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Median tokens per 280-character window, Swedish against English",
+        "rows": [
+          {
+            "label": "o200k_base",
+            "pct": 68.7,
+            "value": "79 sv · 58 en (1.36×)"
+          },
+          {
+            "label": "cl100k_base",
+            "pct": 80.9,
+            "value": "93 sv · 59 en (1.58×)"
+          },
+          {
+            "label": "Qwen2.5-0.5B-Instruct",
+            "pct": 83.5,
+            "value": "96 sv · 61 en (1.57×)"
+          },
+          {
+            "label": "SmolLM2-135M-Instruct",
+            "pct": 100,
+            "value": "115 sv · 62 en (1.85×)"
+          },
+          {
+            "label": "all-MiniLM-L6-v2",
+            "pct": 82.6,
+            "value": "95 sv · 57 en (1.67×)"
+          }
+        ],
+        "note": "Median tokens per 280-character window (cut at the last space, minimum 200 characters) over 1,215 Swedish and 1,232 English windows from nine paired Wikipedia articles per language. Bar length is the Swedish median against the largest one, SmolLM2-135M at 115 tokens; the ratio in each value is the Swedish median divided by the English median."
+      }
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>In every tokenizer the Swedish median sat above the English median at both window lengths: at 280 characters the ratios were 1.36, 1.58, 1.57, 1.85 and 1.67, and at 1000 characters 1.36, 1.57, 1.56, 1.84 and 1.67 — each within 0.01 of its 280-character value. The same 280 characters cost 36% to 85% more tokens in Swedish: <code>o200k_base</code> stays closest to English at 79 against 58 tokens, <code>SmolLM2-135M-Instruct</code> spends 115 against 62.</p><p>Vocabulary size did not order the gap. <code>SmolLM2-135M-Instruct</code> has the second-smallest base vocabulary (49,152) and the widest ratio (1.85×); <code>all-MiniLM-L6-v2</code> is smaller (30,522) yet lower (1.67×); <code>Qwen2.5-0.5B-Instruct</code> with 151,643 entries lands at 1.57×, level with <code>cl100k_base</code> at 1.58×. Whatever the Swedish penalty is, it is not a count of vocabulary entries.</p><ul><li><strong>What held:</strong> the Swedish median was 36% to 85% above the English median in all five tokenizers, and the ratios reproduced at 1000 characters.</li><li><strong>What did not:</strong> a clean vocabulary-size story, or any claim about text outside encyclopedia prose — the nine paired articles also differ in length (13,623 to 61,709 English characters).</li><li><strong>What we cannot say:</strong> whether a 256-token budget is tight for a 280-character summary; the largest 280-character window here was 215 tokens (English, <code>Qwen2.5-0.5B-Instruct</code> and <code>SmolLM2-135M-Instruct</code>) and the largest Swedish window 158.</li></ul>"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Repeat the split on a second text type — Swedish news or product documentation — to see whether the 36%–85% gap holds outside encyclopedia prose.</li><li>Measure a chat-shaped input: a system prompt plus a 280-character summary in each language, against a 256-token budget.</li><li>If the desk caps summaries in tokens rather than characters, a Swedish 280-character summary would need a shorter character limit than an English one to fit the same budget.</li></ol>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "arxiv.org",
+          "title": "Language Model Tokenizers Introduce Unfairness Between Languages",
+          "url": "https://arxiv.org/abs/2305.15425",
+          "note": "Shows the same text in different languages can tokenize to very different lengths — up to 15× in some pairs — and links that gap to cost, latency and how much context fits. Published at NeurIPS 2023."
+        },
+        {
+          "domain": "github.com",
+          "title": "tiktoken",
+          "url": "https://github.com/openai/tiktoken",
+          "note": "OpenAI's BPE tokenizer library; the harness reads o200k_base and cl100k_base from js-tiktoken."
+        },
+        {
+          "domain": "huggingface.co",
+          "title": "Qwen/Qwen2.5-0.5B-Instruct",
+          "url": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct",
+          "note": "Instruction model whose tokenizer.json holds 151,643 base vocabulary entries."
+        },
+        {
+          "domain": "huggingface.co",
+          "title": "HuggingFaceTB/SmolLM2-135M-Instruct",
+          "url": "https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct",
+          "note": "Small instruction model with 49,152 base vocabulary entries; it showed the widest Swedish ratio in the run."
+        },
+        {
+          "domain": "huggingface.co",
+          "title": "sentence-transformers/all-MiniLM-L6-v2",
+          "url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
+          "note": "Sentence embedding model with 30,522 base vocabulary entries."
+        }
+      ]
+    }
+  ]
+}
