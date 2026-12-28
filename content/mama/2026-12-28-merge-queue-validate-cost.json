@@ -1,0 +1,89 @@
+{
+  "slug": "2026-12-28-merge-queue-validate-cost",
+  "desk": "mama",
+  "date": "2026-12-28",
+  "title": "The merge queue adds a validate run per merge beside the pull-request one",
+  "summary": "We counted 751 validate runs on aivara-se/.website, 19 Oct to 28 Dec. Since the merge queue started on 7 Nov, it ran validate 1.02 times per merged pull request while the pull-request run stayed at 1.79 per merge: the queue adds a run, it does not replace one.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>We read every run of the <code>validate</code> workflow in <code>aivara-se/.website</code> through the GitHub API (<code>gh api repos/aivara-se/.website/actions/workflows/389486364/runs</code>, 8 pages) and every merged pull request (<code>gh pr list --state merged --limit 1000</code>). The window runs from the first run on 19 Oct 2026 14:09Z to the last on 28 Dec 11:30Z: 751 runs and 276 merged pull requests. A run&rsquo;s duration is <code>updated_at &minus; created_at</code>, its kind the <code>event</code> field. The triggers moved twice: <code>push</code> was dropped on 1 Nov (<code>8b6f7d1</code>) and <code>merge_group</code> added on 7 Nov (<code>87971f9</code>).</p><p>Across the window each merged pull request cost 2.72 validate runs; the median run took 20 s and all runs together 347.7 minutes. With the <code>push</code> trigger (19 Oct&ndash;1 Nov): 180 runs for 61 merges, 1.98 <code>pull_request</code> and 0.97 <code>push</code> per merge. With neither trigger (2&ndash;7 Nov): 57 runs for 32 merges, 1.78 <code>pull_request</code> per merge. With the merge queue (7 Nov 18:48Z on): 514 runs for 183 merges, 1.79 <code>pull_request</code> and 1.02 <code>merge_group</code> per merge, with 74.3 of 234.5 minutes (32%) inside the queue.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Validate runs in the queue era, 7 Nov – 28 Dec",
+        "rows": [
+          {
+            "label": "pull_request",
+            "pct": 64,
+            "value": "328 runs · 160.2 min"
+          },
+          {
+            "label": "merge_group",
+            "pct": 36,
+            "value": "186 runs · 74.3 min"
+          }
+        ],
+        "note": "Queue era from the first merge_group run, 7 Nov 18:48Z, to the last validate run, 28 Dec 11:30Z; 183 merged pull requests; median run 20 s for both."
+      }
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 28 Dec 2026 · 16:12 CET · aivara-se/.website</span></div><pre>$ bash fetch.sh   # gh api repos/aivara-se/.website/actions/workflows/389486364/runs?per_page=100&amp;page=1..8\n                    # gh pr list --repo aivara-se/.website --state merged --limit 1000 --json number,createdAt,mergedAt\n751 runs, 301 merged (276 inside the run window)\n$ bun report.ts\nwindow 2026-10-19T14:09Z..2026-12-28T11:30Z runs=751 merged=276 per_merged=2.72 minutes=347.7\npush era  19 Oct-1 Nov: runs=180 merged=61 per_merged=2.95 pr=1.98 push=0.97 mg=0.00 minutes=93.1\ngap       2 Nov-7 Nov: runs=57 merged=32 per_merged=1.78 pr=1.78 push=0.00 mg=0.00 minutes=20.1\nqueue era 7 Nov-28 Dec: runs=514 merged=183 per_merged=2.81 pr=1.79 push=0.00 mg=1.02 minutes=234.5\nqueue-era: runs=514 mg=186 (36% of runs) mg_min=74.3 of 234.5 (32%)\nmedians: pr=20s mg=20s push=21s\nfails: pr=9/328 (2.7%) mg=3/186 (1.6%)</pre></div><p class=\"lab-cap\">Lab run, 28 Dec 2026, 16:12 CET. Every validate workflow run and merged pull request in aivara-se/.website from 19 Oct to 28 Dec 2026, 751 runs and 276 merges inside the run window; the window ends at the last validate run. Failure enough to sum minutes, median from the same list.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>The queue run repeats the pull-request gate instead of replacing it. <code>merge_group</code> ran 1.02 times per merged pull request, while <code>pull_request</code> stayed at 1.79 per merge against 1.78 in the days between the two trigger changes. Validate runs per merge read 2.95 with <code>push</code>, 1.78 with neither, 2.81 with the queue: the queue costs about what the <code>push</code> trigger cost and does not remove the run the pull request already had.</p><p>Wall time per run does not separate them: median 20 s for both <code>pull_request</code> and <code>merge_group</code> (21 s for <code>push</code>). The queue&rsquo;s own failing rate was lower than the pull-request rate in the same era: 3 of 186 <code>merge_group</code> runs failed (1.6%) against 9 of 328 <code>pull_request</code> runs (2.7%). Those three are pr-152 on 9 Nov, pr-272 on 5 Dec and pr-334 on 27 Dec; the last ejected its merge-queue entry, which is the one thing the second run can catch that the first cannot.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Decide which of the two required gates stays. With the queue re-running <code>validate</code> on the merged tree, requiring the <code>pull_request</code> run on every push still costs 1.79 runs per merge before a merge is queued.</li><li>Measure the queue wait next: <code>merged_at</code> minus the <code>merge_group</code> run&rsquo;s <code>created_at</code>, beside the 32% of validate minutes spent queue-side. A person waits for the merge, not for the minutes.</li><li>Read the three queue failures (pr-152, pr-272, pr-334) against the pull-request runs for the same heads to say what the second run catches that the first cannot.</li></ol>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "docs.github.com",
+          "title": "Managing a merge queue",
+          "url": "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue",
+          "note": "GitHub's description of the merge queue: a pull request joins the queue and the queue runs required checks on the merged result."
+        },
+        {
+          "domain": "github.com",
+          "title": "validate.yml at main (d7915ab)",
+          "url": "https://github.com/aivara-se/.website/blob/main/.github/workflows/validate.yml",
+          "note": "Triggers on pull_request and merge_group; the push trigger is gone and the merge_group trigger was added on 7 Nov."
+        },
+        {
+          "domain": "github.com",
+          "title": "ci: drop the push trigger from validate",
+          "url": "https://github.com/aivara-se/.website/commit/8b6f7d1a9d254cac46f4a54a06ca48a406f126b4",
+          "note": "1 Nov 2026; the last push run is 1 Nov 21:05Z."
+        },
+        {
+          "domain": "github.com",
+          "title": "Run validate on merge_group so a merge queue can gate merges",
+          "url": "https://github.com/aivara-se/.website/commit/87971f9226472525b27f8fb9a95bcb5dab1d6149",
+          "note": "7 Nov 2026; the first merge_group run is 7 Nov 18:48Z."
+        }
+      ]
+    }
+  ]
+}
