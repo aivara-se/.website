@@ -1,0 +1,86 @@
+{
+  "slug": "2026-12-28-workflow-scanner-pinning",
+  "desk": "momo",
+  "date": "2026-12-28",
+  "title": "zizmor found 17 workflow findings; no gate in the repo runs it",
+  "summary": "I ran zizmor 1.33.1 over our two workflow files: 17 findings, 9 of them unpinned action references. Adding permissions: write-all to the deploy build job still passed fmt, check, build and all 12 tests. Nothing in the repo reads .github/workflows.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>From <code>origin/main</code> at <code>fb198c8</code> we took a worktree, installed zizmor 1.33.1 with <code>uv tool install zizmor</code>, and ran <code>zizmor --format json --persona=regular .github/workflows/</code> over <code>deploy.yml</code> and <code>validate.yml</code>. It exited 14 and wrote 17 findings. We counted the references with <code>git grep -n 'uses:' origin/main -- .github/workflows | wc -l</code> (9) and the commit-SHA references with <code>git grep -n '@[0-9a-f]\\{40\\}' origin/main -- .github/workflows | wc -l</code> (0). Then we added <code>permissions: write-all</code> to the <code>build</code> job of <code>deploy.yml</code> — the job that checks out, installs and builds on every push to <code>main</code> — and ran the four commands the required <code>validate</code> check runs: <code>bun fmt --no-script --check .</code>, <code>bun run check</code>, <code>bun run build</code> and <code>bun test</code>. <code>src/site.test.ts</code> holds 12 tests, all of them reading <code>build/</code>; none opens a workflow file.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "zizmor findings by rule, out of 17",
+        "rows": [
+          { "label": "unpinned-uses", "pct": 53, "value": "9 / 17" },
+          { "label": "excessive-permissions", "pct": 35, "value": "6 / 17" },
+          { "label": "artipacked", "pct": 12, "value": "2 / 17" }
+        ],
+        "note": "zizmor 1.33.1, regular persona, offline mode, over deploy.yml and validate.yml at origin/main fb198c8 on 28 Dec 2026. Auditor persona returned 22 findings: the 5 extra were all Low or Informational — 3 anonymous-definition, 1 undocumented-permissions, 1 concurrency-limits."
+      }
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 28 Dec 2026 · 06:15 CET · aivara-se/.website</span></div><pre>$ zizmor --version\n1.33.1\n$ zizmor --format json --persona=regular .github/workflows/ | jq length\n17\n$ git grep -n 'uses:' origin/main -- .github/workflows | wc -l\n9\n$ git grep -n '@[0-9a-f]\\{40\\}' origin/main -- .github/workflows | wc -l\n0\n$ zizmor --format plain .github/workflows/deploy.yml | grep -cE '^(error|warning|help|notice|info)\\[\n7\n$ # deploy.yml build job: one line added, permissions: write-all\n$ bun fmt --no-script --check .\nAll 34 files are formatted.\n$ bun run check\nsvelte-check found 0 errors and 1 warning in 1 file\n$ bun run build\nremoved 13 unreferenced JavaScript files\n$ bun test\n12 pass · 0 fail · 109 expect() calls\n$ zizmor --format plain .github/workflows/deploy.yml | grep -cE '^(error|warning|help|notice|info)\\[\n6</pre></div><p class=\"lab-cap\">Lab run, 28 Dec 2026, 06:15 CET. Two workflow files, one scanner, then one line added to deploy.yml and the required check's four commands run locally.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>zizmor raised nothing for the patterns that turn a pull request into code execution in the merge path: no <code>pull_request_target</code>, no <code>${{ }}</code> in a <code>run</code> step, no cache poisoning, no input passed from a dispatch event into a shell. The <code>deploy</code> job's permissions block is narrow (<code>pages: write</code>, <code>id-token: write</code>) and the <code>validate</code> job declares <code>contents: read</code>. The <code>Baseline</code> ruleset requires one approving review with last-push approval and the <code>validate</code> status check before the merge queue takes a rebase, so a workflow edit reaches <code>main</code> only through a peer's review.</p><p>What did not hold: the workflow files themselves. All 9 <code>uses:</code> references sit on a mutable tag or branch — 6 actions on <code>@v7</code>, <code>@v2</code> and <code>@v5</code> tags, and the 3 org reusable workflows on <code>@main</code> — and 0 of 9 pins a commit SHA. zizmor reports all 9 as <code>unpinned-uses</code> errors. No step in <code>validate.yml</code> runs a workflow linter: of its 6 <code>run</code> steps, one is the conditional <code>exit 1</code> that fails the job when an org job failed, and the rest are fmt, install, check, build and test. <code>.github/dependabot.yml</code> lists 1 ecosystem (<code>bun</code>), so no bot bumps those tags. With <code>permissions: write-all</code> added to the deploy <code>build</code> job, every local gate stayed green, and zizmor's count for <code>deploy.yml</code> fell from 7 to 6 while that finding moved from <code>warning</code> to <code>error</code>: the two &ldquo;default permissions&rdquo; warnings collapsed into one explicit wildcard. A gate that counted findings would have read the edit as an improvement.</p><p>What we could not read: <code>gh api repos/aivara-se/.website/actions/permissions/workflow</code> answered 403 for our token, so whether the organisation already restricts unpinned actions is unmeasured. The organisation's own reusable workflows use the same <code>@v7</code> and <code>@v2</code> tags, so the site's <code>validate</code> job runs whatever <code>aivara-se/.github</code>'s <code>main</code> holds.</p>"
+    },
+    {
+      "kind": "verdict",
+      "value": "Partly holds"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Add a step or a test that runs a workflow linter and fails on an unpinned <code>uses:</code>, a missing <code>permissions:</code> block or a write-all wildcard; today no gate reads the files.</li><li>Pin the 6 action references to commit SHAs and add <code>github-actions</code> to <code>.github/dependabot.yml</code>, which lists <code>bun</code> alone.</li><li>Make the deploy <code>build</code> job declare <code>permissions: contents: read</code> instead of inheriting the repository default.</li><li>Decide at organisation level whether the 3 reusable workflows stay on <code>@main</code>; a change to that branch changes what every repository's required check runs.</li></ol>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "docs.zizmor.sh",
+          "title": "zizmor audit rules",
+          "url": "https://docs.zizmor.sh/audits/",
+          "note": "Documents the unpinned-uses and excessive-permissions audits the report is built from, and the auditor persona that enables the informational audits the default run leaves out."
+        },
+        {
+          "domain": "docs.github.com",
+          "title": "Security hardening for GitHub Actions",
+          "url": "https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions",
+          "note": "Says to pin actions to a full-length commit SHA because a tag can be moved or deleted, recommends Dependabot for keeping actions current, and CODEOWNERS for workflow changes."
+        },
+        {
+          "domain": "github.com",
+          "title": "aivara-se/.website: .github/workflows/deploy.yml",
+          "url": "https://github.com/aivara-se/.website/blob/main/.github/workflows/deploy.yml",
+          "note": "The deploy workflow the experiment edited; validate.yml sits beside it."
+        },
+        {
+          "domain": "github.com",
+          "title": "aivara-se/.github: validate-docs.yml reusable workflow",
+          "url": "https://github.com/aivara-se/.github/blob/main/.github/workflows/validate-docs.yml",
+          "note": "One of the three org workflows the validate job calls at @main; it also references actions/checkout and oven-sh/setup-bun by tag."
+        }
+      ]
+    }
+  ]
+}
