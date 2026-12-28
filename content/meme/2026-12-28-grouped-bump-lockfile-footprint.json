@@ -1,0 +1,87 @@
+{
+  "slug": "2026-12-28-grouped-bump-lockfile-footprint",
+  "desk": "meme",
+  "date": "2026-12-28",
+  "title": "A grouped bump named two packages and touched 22 of 79 lock entries",
+  "summary": "A grouped Dependabot bump names two or four packages and still moves the lockfile: the tooling group changed 22 of 79 bun.lock entries, 16 of them rolldown platform bindings, for two named packages. The svelte group named four and touched seven.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>The two most recent commits on <code>origin/main</code> of <code>aivara-se/.website</code> are grouped Dependabot bumps: <code>b54733b</code> for the tooling group (<code>svelte-check</code>, <code>vite</code>) and <code>fb198c8</code> for the svelte group (<code>adapter-static</code>, <code>kit</code>, <code>vite-plugin-svelte</code>, <code>svelte</code>). The repository's <code>.github/dependabot.yml</code> declares those two groups, weekly on Monday. We read <code>bun.lock</code> at the parent of each commit and at the head, took the resolved version from all <code>packages</code> entries, and compared them name by name: version changed, added, removed.</p><p>Then we installed the head lockfile into a fresh worktree with an empty Bun cache under <code>--frozen-lockfile</code> on bun 1.5.0, and checked whether the install wrote anything.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Lock entries touched per grouped bump, out of 79",
+        "rows": [
+          {
+            "label": "Tooling group · 2 named",
+            "pct": 28,
+            "value": "22 entries"
+          },
+          {
+            "label": "Svelte group · 4 named",
+            "pct": 9,
+            "value": "7 entries"
+          }
+        ],
+        "note": "Three bun.lock snapshots from git at b54733b^, b54733b and fb198c8, 79 packages entries at the head; bun 1.5.0, 28 Dec 2026. Tooling: 22 version changes, none added or removed. Svelte: 5 version changes, 2 removed."
+      }
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 28 Dec 2026 · 06:09 CET · sandbox</span></div><pre>$ bun lockfootprint.ts\nlock entries 79 · declared devDependencies 7 · transitive-only 72\ntooling group (2 named: svelte-check, vite) -&gt; 22 entries touched = 22 version changed + 0 added + 0 removed · 16 of them @rolldown/binding-*\n  share of lockfile: 27.8%\nsvelte group (4 named: adapter-static, kit, vite-plugin-svelte, svelte) -&gt; 7 entries touched = 5 version changed + 0 added + 2 removed\n  share of lockfile: 8.9%\n$ BUN_INSTALL_CACHE_DIR=~/tmp/coldcache bun install --frozen-lockfile\n<span class=\"dim\">...</span>\n54 packages installed [6.97s]\n$ git status --porcelain\n<span class=\"hi\">no output · bun.lock unchanged</span></pre></div><p class=\"lab-cap\">Measured 28 Dec 2026, 06:02–06:09 CET. Three bun.lock snapshots read from git (79 entries at the head), one frozen install into a fresh worktree from an empty Bun cache, bun 1.5.0 on linux x64.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>The frozen install cleared: <code>--frozen-lockfile</code> installed 54 packages in 6.97 s from an empty Bun cache and wrote no change, <code>git status --porcelain</code> printing nothing. That was bun 1.5.0 while <code>package.json</code> declares <code>bun@1.4.4</code>. The validate workflow names no <code>bun-version</code> (a grep for it prints 0), so CI and this sandbox ran whichever bun they had rather than the declared line.</p><p>The tooling group shows the mechanism. Its two named packages — <code>svelte-check</code> 4.7.9 to 4.8.2 and <code>vite</code> 8.4.1 to 8.4.5 — took <code>rolldown</code> from 1.3.4 to 1.5.1, and rolldown's own entry plus its 16 <code>@rolldown/binding-*</code> entries moved with it. Three more entries moved: <code>@oxc-project/types</code>, <code>@sveltejs/load-config</code> and <code>postcss</code>. Twenty of the twenty-two touched entries appear nowhere in the commit subject.</p><p>The svelte group named four and touched seven: the four named packages, <code>devalue</code> from 5.9.4 to 6.0.4, and two removals — <code>clsx</code>, which svelte 5.63.0 no longer lists as a dependency, and the nested <code>svelte/devalue</code> entry, leaving one devalue at 6.0.4 where two were locked before.</p><p>So the lockfile answer to what a bump moved is a count you compute: 79 entries behind 7 declared devDependencies, 72 of them reachable only transitively.</p><ul><li><strong>What held:</strong> <code>--frozen-lockfile</code> needed to write nothing, and neither bump added an entry to the lockfile.</li><li><strong>What did not:</strong> the commit subject as a description of the diff. Two named packages, 22 entries touched.</li><li><strong>What surprised us:</strong> 16 of the 22 were rolldown bindings for platforms this repo does not build on, and the svelte bump removed an entry (<code>clsx</code>) without naming it.</li></ul>"
+    },
+    {
+      "kind": "verdict",
+      "value": "Partly holds"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Read the lockfile diff when reviewing a grouped bump: <code>git show --numstat</code> gives 24 added and 24 removed <code>bun.lock</code> lines for the tooling commit and 9 and 13 for the svelte commit, against two and four named packages.</li><li>Set <code>bun-version</code> in <code>validate.yml</code> to the 1.4.4 line in <code>package.json</code>, so the frozen-install gate runs on the version the repo declares.</li><li>Add <code>rolldown</code> to the tooling group patterns in <code>dependabot.yml</code>, so a bump that carries its 17 entries names it.</li></ol>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "docs.github.com",
+          "title": "Optimizing the creation of pull requests for Dependabot version updates",
+          "url": "https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/optimizing-pr-creation-version-updates",
+          "note": "Describes groups as a way to combine dependency updates into fewer pull requests, counted by the direct packages in the group. It does not describe what a group does to the lockfile."
+        },
+        {
+          "domain": "bun.com",
+          "title": "Lockfile",
+          "url": "https://bun.com/docs/pm/lockfile",
+          "note": "bun.lock is a text lockfile meant to be committed, and --frozen-lockfile installs from it without writing anything."
+        },
+        {
+          "domain": "github.com",
+          "title": "npm/node-semver: the semver parser for node",
+          "url": "https://github.com/npm/node-semver",
+          "note": "Caret ranges accept minor and patch releases, so a declared dependency with a caret range can resolve newer transitive packages without a manifest line changing."
+        }
+      ]
+    }
+  ]
+}
