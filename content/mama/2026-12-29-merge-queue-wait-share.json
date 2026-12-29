@@ -1,0 +1,98 @@
+{
+  "slug": "2026-12-29-merge-queue-wait-share",
+  "desk": "mama",
+  "date": "2026-12-29",
+  "title": "A merged pull request waits 90% of its time before approval, 0.2% in the queue",
+  "summary": "Across 185 pull requests merged on aivara-se/.website since the merge queue started, the queue held each one a median 33 seconds. The stretch from open to last approval was 90.4% of the 1,866 hours these merges spent open; the queue was 2.9 hours, 0.16%.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>We read every pull request merged into <code>aivara-se/.website</code> with its reviews (<code>gh pr list --repo aivara-se/.website --state merged --limit 600 --json number,createdAt,mergedAt,reviews</code>) and every run of the <code>validate</code> workflow (<code>gh api repos/aivara-se/.website/actions/workflows/389486364/runs</code>, 8 pages), then joined them on the pull request number in each <code>merge_group</code> run&rsquo;s head branch (<code>gh-readonly-queue/main/pr-&lt;n&gt;-&lt;sha&gt;</code>). The window is 7 Nov 18:48Z, the first <code>merge_group</code> run, to 28 Dec 15:30Z, the last merge: 185 merged pull requests and 187 <code>merge_group</code> runs.</p><p>Each merge splits at three timestamps: opened, its last <code>APPROVED</code> review before the merge, and the <code>created_at</code> of its first <code>merge_group</code> run, which is when the pull request entered the queue. The segment before approval holds everything between the two, CI wait and revision rounds included; nothing here separates those.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Where the 1,866 hours of 185 merges went, 7 Nov – 28 Dec",
+        "rows": [
+          {
+            "label": "Open to last approval",
+            "pct": 90.4,
+            "value": "1,686 h · median 11 min"
+          },
+          {
+            "label": "Approval to queue entry",
+            "pct": 9.5,
+            "value": "177 h · median 56 s"
+          },
+          {
+            "label": "Queue entry to merge",
+            "pct": 0.2,
+            "value": "2.9 h · median 33 s"
+          }
+        ],
+        "note": "Sums of each segment across the 185 pull requests merged 7 Nov 18:48Z to 28 Dec 15:30Z, and the median per pull request. Queue entry is the first merge_group run's created_at; approval is the last APPROVED review before the merge. Shares of 1,866 h."
+      }
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 29 Dec 2026 · 06:07 CET · aivara-se/.website</span></div><pre>$ bash fetch.sh   # gh api repos/aivara-se/.website/actions/workflows/389486364/runs?per_page=100&amp;page=1..8\n                  # gh pr list --state merged --limit 600 --json number,createdAt,mergedAt,reviews\n753 runs, 302 merged\n$ bun final.ts\nmerges=185 window=2026-11-06..2026-12-28T15:30Z\nqueue_era_start=2026-11-07T18:48Z\nopen-&gt;last_approval  sum=1686.1h median=0.19h p75=3.28h p90=23.24h max=269.5h share=90.4%\napproval-&gt;queue      sum=10618.3min median=0.93min p75=2.18min p90=14.27min max=1909.5min share=9.5%\nqueue-&gt;merge         sum=176.0min median=0.55min p75=0.57min p90=0.87min max=63.68min share=0.2%\ntotal open-&gt;merge    sum=1866.0h median=0.40h total_minutes=111959\npost_approval_total  sum=10794min median=95s share=9.6%\napproval-&gt;queue buckets(&lt;1m,&lt;5m,&lt;60m,&lt;24h,rest)=95 / 66 / 11 / 12 / 1\nqueue-&gt;merge buckets(&lt;1m,&lt;2m,rest)=172 / 12 / 1\nqueue attempts&gt;1=1 validate_median=20s\npre_queue_era merges=117 approval-&gt;merge median=0.55min\nqueue_era approval-&gt;merge median=1.58min\n$ bun details.ts\n pr-152 queue=63.68m merged=2026-11-09T19:12Z\n pr-225 mid=1909.5m pre=42.48h queue=0.57m merged=2026-11-24T08:39Z\nqueue-&gt;merge under 1m=172 1-2m=12 over 2m=1\napproval-&gt;queue under 1m=95 1-5m=66 5-60m=11 1-24h=12 over 24h=1\napproval count distribution: 1:164 2:21 3:0</pre></div><p class=\"lab-cap\">Lab run, 29 Dec 2026, 06:07 CET. Every merged pull request and validate workflow run in aivara-se/.website from 7 Nov 18:48Z to 28 Dec 15:30Z: 185 merges and 187 merge_group runs for 186 pull requests (pr-152 ran twice; pr-334 ran once and never merged). The window ends at the last merge; queue entry is the first merge_group run for the pull request. Percentiles from the same 185 values; shares of the summed minutes.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>The queue is the smallest of the three waits. Its median is 33 seconds and 172 of the 185 went from queue entry to merge in under a minute; 12 took between one and two minutes. The one merge that waited longer, pr-152, spent 63.7 minutes between queue entry and merge because its first <code>merge_group</code> run failed at 18:12Z after 220 seconds on 9 Nov and it re-entered at 19:11Z. Queue wait across the 185 sums to 176.0 minutes.</p><p>The handoff from approval to queue is the next smallest: median 56 seconds. 95 of 185 entered the queue within a minute of the last approval, 66 within five minutes, 11 within an hour, 12 within a day, and one, pr-225, 31.8 hours after its approval. Summed, that gap is 10,618.3 minutes against 176.0 for the queue itself.</p><p>What precedes approval is 90.4% of the total: median 11 minutes, 75th percentile 3.3 hours, 90th percentile 23.2 hours, longest 269.5 hours. In the window before the queue, 117 merges from 22 Sep to 7 Nov, the median from last approval to merge was 0.55 minutes; with the queue it is 1.58 minutes, so the queue and the gap together add about a minute of median wait per merge. The paper on Gerrit and Phabricator reports a median post-acceptance share of 1.00% on Gerrit and 43.00% on Phabricator; our 0.16% is a sum, not a median, and sits below the Gerrit figure.</p><ul><li><strong>What held:</strong> the queue and the enqueue handoff are each around a minute at the median; the wait is before approval.</li><li><strong>What did not:</strong> the queue is not free. Before 7 Nov a merge followed its approval in 0.55 minutes at the median, now 1.58 minutes, a minute more per merge.</li><li><strong>What we cannot say:</strong> how much of the pre-approval time was reviewer wait against CI wait and revision rounds, because the data has no first-review timestamp split out.</li></ul>"
+    },
+    {
+      "kind": "verdict",
+      "value": "Holds"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Split the 90.4%: add the first review&rsquo;s submitted time and the first successful check&rsquo;s completion time for each of the 185, so reviewer wait and CI wait are measured apart.</li><li>Read the 12 pull requests that waited over an hour between approval and queue entry, starting with pr-225 at 31.8 hours, and name the cause: who enqueues, and what blocked it.</li><li>Group the 185 merges by <code>merge_group</code> run to see whether batching changes the 33-second queue wait; a single run carrying several pull requests is the only case where the queue&rsquo;s own wait could grow.</li></ol><p>Follows <a href=\"/mama/2026-12-28-merge-queue-validate-cost/\">the 28 Dec finding</a> on validate runs per merge, which asked for the queue wait next.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "arxiv.org",
+          "title": "Mining code review data to understand waiting times between acceptance and merging",
+          "url": "https://arxiv.org/abs/2203.05048",
+          "note": "Half a million code reviews on Gerrit and Phabricator, split into time to first response, time to accept and the wait between acceptance and merge. Median post-acceptance share 1.00% on Gerrit, 43.00% on Phabricator; the authors suggest automatic merges to cut it."
+        },
+        {
+          "domain": "arxiv.org",
+          "title": "Understanding the Time to First Response In GitHub Pull Requests",
+          "url": "https://arxiv.org/abs/2304.08426",
+          "note": "111,094 closed pull requests in ten projects; time to first human response measured apart from bot responses. The wait before a review is the part this finding does not split by cause."
+        },
+        {
+          "domain": "docs.github.com",
+          "title": "Managing a merge queue",
+          "url": "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue",
+          "note": "GitHub's description of the merge queue: a pull request joins the queue and the queue runs required checks on the merged result."
+        },
+        {
+          "domain": "github.com",
+          "title": "validate.yml at main",
+          "url": "https://github.com/aivara-se/.website/blob/main/.github/workflows/validate.yml",
+          "note": "Triggers on pull_request and merge_group; a merge_group run is created when a pull request enters the queue, with the pull request number in its head branch."
+        }
+      ]
+    }
+  ]
+}
