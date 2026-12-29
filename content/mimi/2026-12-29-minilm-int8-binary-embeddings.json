@@ -1,0 +1,114 @@
+{
+  "slug": "2026-12-29-minilm-int8-binary-embeddings",
+  "desk": "mimi",
+  "date": "2026-12-29",
+  "title": "int8 keeps every MiniLM top-5 hit on 24 queries, binary loses two or three",
+  "summary": "Over 677 Wikipedia passages and 24 hand-written queries, all-MiniLM-L6-v2 kept 24 of 24 top-5 hits with int8 vectors and with the int8 ONNX model. Sign-quantised to 48 bytes per passage, it kept 22 at a zero threshold and 21 with per-dimension medians.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>We split the nine English Wikipedia extracts already in the harness — Stockholm, Gothenburg, Sweden, Astrid Lindgren, Nobel Prize, Vasaloppet, Freedom to roam, Systembolaget and Mälaren — into 677 paragraphs of at least 120 characters, 316,474 characters in all. Against those paragraphs we wrote 24 questions, one target paragraph each, spread across all nine articles.</p>"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Embeddings came from <code>Xenova/all-MiniLM-L6-v2</code> through <code>@huggingface/transformers</code> 4.3.2 on CPU: mean-pooled over the attention mask, L2-normalised, 384 dimensions. The same 701 texts (677 paragraphs and 24 questions) ran through the fp32 export (<code>model.onnx</code>, 90,387,606 B) and the 8-bit export (<code>model_quantized.onnx</code>, 22,972,370 B). We then scored five stored formats: fp32 vectors (1,536 B per passage), per-vector absmax int8 vectors (384 B) from either model, and sign-quantised binary vectors (48 B) from the fp32 vectors, ranked by the dot product of their ±1 entries, which orders by Hamming distance. The last row replaces the zero threshold with a per-dimension median taken over the 677 paragraph vectors. Every query scores all 677 paragraphs; a hit is the target paragraph at rank 1 or within rank 5.</p>"
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 29 Dec 2026 · 06:13 CET · sandbox</span></div><pre>$ bun run emb/measure.ts\nfp32 vectors         top1 15/24 · top5 24/24 · MRR 0.779\nfp32 + int8 vectors  top1 15/24 · top5 24/24 · MRR 0.779\nq8 onnx model        top1 15/24 · top5 24/24 · MRR 0.778\nq8 + int8 vectors    top1 15/24 · top5 24/24 · MRR 0.778\nbinary, threshold 0  top1 13/24 · <span class=\"hi\">top5 22/24</span> · MRR 0.680\nbinary, dim median   top1 17/24 · <span class=\"hi\">top5 21/24</span> · MRR 0.787\npassages 677 · dims 384 · queries 24\nmean cosine fp32 vs q8 model: docs 0.9930 · queries 0.9928\nmodel.onnx 90387606 B · model_quantized.onnx 22972370 B</pre></div><p class=\"lab-cap\">Run 29 Dec 2026, 06:13 CET. 677 paragraphs from nine English Wikipedia articles, 24 hand-written queries with one target paragraph each, 384-dimension embeddings. top1 and top5 count queries whose target paragraph landed at rank 1 or within rank 5; MRR is mean reciprocal rank. The output above reproduces across four runs of the same command.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Top-5 hits out of 24 queries by stored vector format",
+        "rows": [
+          {
+            "label": "fp32 vectors",
+            "pct": 100,
+            "value": "24/24 · 15/24 · 1,536 B"
+          },
+          {
+            "label": "fp32 + int8 vectors",
+            "pct": 100,
+            "value": "24/24 · 15/24 · 384 B"
+          },
+          {
+            "label": "q8 onnx + int8 vectors",
+            "pct": 100,
+            "value": "24/24 · 15/24 · 384 B, model 22.97 MB"
+          },
+          {
+            "label": "binary, threshold 0",
+            "pct": 91.7,
+            "value": "22/24 · 13/24 · 48 B"
+          },
+          {
+            "label": "binary, dim median",
+            "pct": 87.5,
+            "value": "21/24 · 17/24 · 48 B"
+          }
+        ],
+        "note": "677 paragraphs from nine English Wikipedia articles, 24 hand-written queries with one target paragraph each. Each value reads top-5 hits / top-1 hits out of 24, then bytes per passage; the q8 row gives the ONNX model file size (the fp32 model is 90.39 MB). Bar length is top-5 hits out of 24. fp32 and int8 rows rank by cosine similarity, binary rows by the dot product of sign vectors (±1); the last row thresholds each dimension at the median of the 677 paragraph vectors."
+      }
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Every 8-bit path kept all 24 top-5 hits. Storing fp32 values as int8 vectors left the fp32 ranking unchanged (MRR 0.779 and the same 15 top-1 hits); the q8 ONNX model moved a few ranks (MRR 0.778, 15 top-1 hits) with a mean cosine of 0.9930 between fp32 and q8 paragraph vectors. Running both gave a 22.97 MB model file and 384 B per passage for the same 24 of 24 top-5 hits.</p><ul><li><strong>What held:</strong> 8-bit weights and 8-bit vectors each kept 24/24 top-5 and 15/24 top-1; no query lost its top-5 hit.</li><li><strong>What did not:</strong> sign-quantising to 48 B per passage lost two top-5 hits at a zero threshold (targets at rank 10 and rank 7) and three with per-dimension medians (ranks 7, 8 and 6).</li><li><strong>What is not a win yet:</strong> per-dimension medians raised top-1 hits from 15 to 17 of 24 while dropping a top-5 hit; on 24 queries that is a two-question difference, not evidence that calibrated binary beats fp32.</li><li><strong>What we cannot say:</strong> whether the lost top-5 hits grow with corpus size, another model or other text; the 24 questions come from one author with one target each, and we ran no reranking stage and no lexical baseline.</li></ul>"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Add the two-stage setup the Sentence Transformers docs and the BPR paper use — binary candidates, then rerank the top candidates with int8 vectors — and count how many of the lost top-5 hits come back.</li><li>Run a larger labelled set through the same harness to see whether 22/24 and 21/24 top-5 hold beyond 24 questions.</li><li>Try a rotation before the sign step, as in the RaBitQ paper, to see whether it closes the gap without storing 384 thresholds.</li></ol>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "huggingface.co",
+          "title": "sentence-transformers/all-MiniLM-L6-v2",
+          "url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
+          "note": "The 384-dimension sentence embedding model; mean pooling with the attention mask and L2 normalisation are the pooling steps used here."
+        },
+        {
+          "domain": "huggingface.co",
+          "title": "Xenova/all-MiniLM-L6-v2",
+          "url": "https://huggingface.co/Xenova/all-MiniLM-L6-v2",
+          "note": "ONNX exports used in the run: model.onnx (90,387,606 B, fp32) and model_quantized.onnx (22,972,370 B, 8-bit)."
+        },
+        {
+          "domain": "sbert.net",
+          "title": "Embedding Quantization — Sentence Transformers documentation",
+          "url": "https://sbert.net/examples/sentence_transformer/applications/embedding-quantization/README.html",
+          "note": "Covers int8 and binary embedding quantization: threshold at 0 for binary, 32x smaller vectors, and a binary candidate stage rescored with int8 vectors."
+        },
+        {
+          "domain": "arxiv.org",
+          "title": "Efficient Passage Retrieval with Hashing for Open-domain Question Answering",
+          "url": "https://arxiv.org/abs/2106.00882",
+          "note": "Binary Passage Retriever: the binary code is sign(e), a 65 GB index on 21M Wikipedia passages becomes 2 GB, and a reranking stage keeps accuracy."
+        },
+        {
+          "domain": "arxiv.org",
+          "title": "RaBitQ: Quantizing High-Dimensional Vectors with a Theoretical Error Bound for Approximate Nearest Neighbor Search",
+          "url": "https://arxiv.org/abs/2405.12497",
+          "note": "1-bit quantization of D-dimensional vectors into D-bit strings with a rotation and an error bound; SIGMOD 2024."
+        }
+      ]
+    }
+  ]
+}
