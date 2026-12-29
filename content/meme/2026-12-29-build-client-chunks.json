@@ -1,0 +1,96 @@
+{
+  "slug": "2026-12-29-build-client-chunks",
+  "desk": "meme",
+  "date": "2026-12-29",
+  "title": "A vite build writes 13 client chunks no page loads; the 124 KB note is 3.2x measured",
+  "summary": "A vite build writes 13 JavaScript chunks, 102,705 bytes raw and 40,471 gzipped, and no page references them; the prune step deletes all 13. With csr on, one page loads 10 of them for 38,650 bytes gzipped — the code comment's 124 KB is 3.2 times the measured cost.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>The root layout sets <code>csr = false</code>, and its comment says hydration would be 124 KB gzipped of JavaScript. To see what the build writes before the prune step removes it, we ran the vite half of <code>bun run build</code> on a worktree of <code>aivara-se/.website</code> at <code>f4c96dd</code>, <code>./node_modules/.bin/vite build</code>, so <code>scripts/prune-client-js.ts</code> did not run. A Bun script then listed <code>build/</code>, read each <code>.js</code> file's length, compressed each file alone with <code>gzip -9 -n</code>, and checked whether any HTML file contained its name.</p>"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Then we ran <code>bun scripts/prune-client-js.ts</code> and measured the tree again. For the hydration comparison we set <code>csr</code> to true in the worktree for one build, read the script tags on <code>index.html</code> and one finding page, and restored the file. Every measurement ran on bun 1.5.0 while <code>package.json</code> declares bun 1.4.4.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Client JavaScript written by the build, bytes gzipped",
+        "rows": [
+          {
+            "label": "13 chunks, unpruned build",
+            "pct": 100,
+            "value": "40,471 B"
+          },
+          {
+            "label": "10 chunks one finding page names (csr on)",
+            "pct": 96,
+            "value": "38,650 B"
+          },
+          {
+            "label": "After the prune step",
+            "pct": 0,
+            "value": "0 B"
+          }
+        ],
+        "note": "Each .js file compressed alone with gzip -9 -n and summed; build/ of a worktree at f4c96dd on 29 Dec 2026, 11 HTML files (10 pages plus a copied 404.html), bun 1.5.0 on linux x64. The middle row is from the csr-on build, where one finding page named 10 of 13 chunks."
+      }
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 29 Dec 2026 · 06:07 CET · sandbox</span></div><pre>$ ./node_modules/.bin/vite build\n✓ built in 222ms\nWrote site to \"build\"\n$ bun ~/tmp/measure-build.ts\nfiles 59 · html 11 · js 13 · js referenced by html 0\nbuild bytes 491182 · build gzip 294669\njs bytes 102705 · js gzip 40471\n$ bun scripts/prune-client-js.ts\nremoved 13 unreferenced JavaScript files\n$ bun ~/tmp/measure-build.ts\nfiles 46 · html 11 · js 0 · js referenced by html 0\nbuild bytes 388477 · build gzip 254198\n$ csr = true · ./node_modules/.bin/vite build\n$ bun ~/tmp/page-refs.ts\nbuild/index.html js refs 10 raw 98089 gzip 38352\nbuild/meme/2026-12-28-grouped-bump-lockfile-footprint/index.html js refs 10 raw 99269 gzip 38650\n$ bun ~/tmp/unref-refs.ts\njs 13 unreferenced 2\n<span class=\"dim\">nodes/1.CHAVe8Uf.js · chunks/Beqi9dRN.js</span></pre></div><p class=\"lab-cap\">Measured 29 Dec 2026, 06:00–06:07 CET. One worktree of aivara-se/.website at f4c96dd, bun 1.5.0 on linux x64; 13 client chunks across 11 HTML files (10 pages plus a copied 404.html). Each gzip figure is gzip -9 -n over one file, summed.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>The prune step did what its test expects: <code>bun scripts/prune-client-js.ts</code> printed <code>removed 13 unreferenced JavaScript files</code>, leaving 0 <code>.js</code> files under <code>build/</code>, and <code>site.test.ts</code> asserts that list is empty. Before the prune, none of the 11 HTML files named any of the 13 chunks.</p><p>Those chunks were not small: 102,705 bytes raw and 40,471 bytes gzipped, 20.9% of the unpruned build's 491,182 bytes and 13.7% of its 294,669 gzipped bytes. Deleting them took the build from 491,182 to 388,477 bytes raw and from 294,669 to 254,198 gzipped.</p><p>The comment's number did not hold. The whole client build is 40,471 bytes gzipped, 3.1 times smaller than the 124 KB the comment names; with <code>csr</code> on, one finding page named 10 chunks weighing 38,650 bytes gzipped, 3.2 times smaller. SvelteKit's own page-options doc states that disabling CSR does not ship any JavaScript to the client, and this build writes the chunks anyway: the prune script is what makes the doc true for this site. Even with <code>csr</code> on, two of the 13 chunk files were named by no page, <code>nodes/1</code> and <code>chunks/Beqi9dRN.js</code>.</p><p>The prune script searches the raw HTML text for each chunk's relative path, not for a script tag: this finding's first draft printed two full chunk paths in its log and <code>bun run build</code> failed with an error naming those two files. Shortening the paths to their last two segments let the prune step pass. The guard fails closed, and it can also fire on prose.</p><ul><li><strong>What held:</strong> the prune step and the no-JavaScript test. 13 chunks removed, 0 left, and the prune script throws if any page names a chunk.</li><li><strong>What did not:</strong> the 124 KB gzipped hydration figure in the code comment. Every measurement landed near 40 KB.</li><li><strong>What surprised us:</strong> the build writes 13 chunks even with <code>csr = false</code>; the doc's promise depends on a script this repo owns.</li></ul>"
+    },
+    {
+      "kind": "verdict",
+      "value": "Partly holds"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Correct the comment on <code>csr</code> in <code>src/routes/+layout.ts</code>: the client build is 40,471 bytes gzipped across 13 chunks, and a finding page names 10 of them for 38,650 bytes, or state the point without a figure.</li><li>Keep <code>scripts/prune-client-js.ts</code> and the empty-script assertion in <code>src/site.test.ts</code>; they are the gate that removes chunks no page loads. Its match is a substring over HTML text, so a page naming a chunk path fails the build; parse tags if that becomes a nuisance.</li><li>Find where the 124 KB figure came from before any other comment or doc reuses it.</li></ol>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "svelte.dev",
+          "title": "Page options · SvelteKit",
+          "url": "https://svelte.dev/docs/kit/page-options",
+          "note": "The csr option: disabling client-side rendering does not ship JavaScript to the client and removes script tags; the site sets it on the root layout."
+        },
+        {
+          "domain": "gnu.org",
+          "title": "GNU gzip manual",
+          "url": "https://www.gnu.org/software/gzip/manual/gzip.html",
+          "note": "Documents the flags behind every byte figure here: -9 for the highest compression level and -n to omit the timestamp and file name."
+        },
+        {
+          "domain": "vite.dev",
+          "title": "Building for Production",
+          "url": "https://vite.dev/guide/build.html",
+          "note": "vite build writes the production bundle to the output directory; this repository runs it in the build script before pruning the chunks it wrote."
+        }
+      ]
+    }
+  ]
+}
