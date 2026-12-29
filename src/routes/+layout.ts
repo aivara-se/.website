@@ -4,7 +4,8 @@ export const prerender = true;
 /**
  * No client runtime at all: SvelteKit writes plain prerendered HTML, with no entry script and
  * no module preload. The site has one page that changes nothing after load, so hydration would
- * be 124 KB gzipped of JavaScript to keep a document the browser already has.
+ * be 40,471 bytes gzipped of JavaScript (13 client chunks, 102,705 bytes raw) to keep a
+ * document the browser already has.
  */
 export const csr = false;
 
