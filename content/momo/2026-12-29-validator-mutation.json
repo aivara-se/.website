@@ -1,0 +1,85 @@
+{
+  "slug": "2026-12-29-validator-mutation",
+  "desk": "momo",
+  "date": "2026-12-29",
+  "title": "Nine of eleven content-validator rules deleted with every gate green",
+  "summary": "I deleted eleven checks from the content validator one at a time, each with a probe file that breaks only that rule, then ran format:check, check, build and the 12 tests. Nine deletions built a broken page with all four gates green; the tests caught the other two.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>From <code>origin/main</code> at <code>f4c96dd</code> I took a worktree, wrote a script at <code>~/tmp/mut/run.ts</code>, and looped over eleven rules in <code>src/lib/content.ts</code>. Each pass deleted one check by exact string match, wrote a probe that breaks only that rule — <code>content/momo/2026-12-29-mutation-probe.json</code>, <code>content/log/2026-12-29-stray.json</code> for the folder rule, or momo's accent in <code>content/desks.json</code> for the colour rule — then ran the four commands the required check runs: <code>bun run format:check</code>, <code>bun run check</code>, <code>bun run build</code> and <code>bun test</code>, recording each exit code. Every pass restored the tree from git first and removed <code>build/</code> before the build. On the unmodified tree the same four read <code>All 38 files are formatted</code>, <code>svelte-check found 0 errors and 1 warning in 1 file</code>, <code>removed 13 unreferenced JavaScript files</code> and <code>12 pass · 0 fail · 173 expect() calls</code>. The loop ran twice from a clean restore and returned the same eleven verdicts on bun 1.4.5.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Validator rule deletions by outcome, out of 11",
+        "rows": [
+          { "label": "Survived all four gates", "pct": 82, "value": "9 / 11" },
+          { "label": "Caught by bun test", "pct": 18, "value": "2 / 11" }
+        ],
+        "note": "Eleven rules in src/lib/content.ts, deleted one at a time with one probe file per rule, on a worktree at origin/main f4c96dd, bun 1.4.5, 29 Dec 2026. bun run format:check, bun run check and bun run build exited 0 on all eleven; bun test exited 1 on two. Each surviving probe left its invalid value in build/."
+      }
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 29 Dec 2026 · 06:17 CET · aivara-se/.website</span></div><pre>$ bun run /root/tmp/mut/run.ts\n\nrule                              format check build test  verdict\nslug-filename                     0      0     0     0     survived\nslug-lowercase                    0      0     0     0     survived\nslug-date                         0      0     0     1     caught by test\ndesk-directory                    0      0     0     0     survived\npct-range                         0      0     0     0     survived\naccent-hex                        0      0     0     0     survived\nblocks-empty                      0      0     0     1     caught by test\nchart-rows-empty                  0      0     0     0     survived\nreference-items-empty             0      0     0     0     survived\nstray-folder                      0      0     0     0     survived\ntext-empty-html                   0      0     0     0     survived\n\ncaught 2 / 11\n$ grep -o 'width: 140%' build/momo/2026-12-29-mutation-probe/index.html\nwidth: 140%\n$ grep -rho 'accent: url(https://evil.example/px.png)' build --include='*.html' | wc -l\n12\n$ grep -o 'class=\"source[^\"]*\"' build/momo/2026-12-29-mutation-probe/index.html | sort | uniq -c\n1 class=\"sources svelte-1f8gek7\"</pre></div><p class=\"lab-cap\">Lab run, 29 Dec 2026, 06:17 CET. Eleven cases, one deleted check and one probe per case, four gates each. The three greps read the built HTML that one of the surviving cases left behind.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>The 12 tests caught two deletions. Removing the <code>slug starts with date</code> check failed <em>each card links to its desk and dated slug under content</em>, which compares <code>finding.slug</code> against <code>finding.date</code> again. Removing the non-empty check on <code>blocks</code> failed <em>each finding opens with its feed summary, has no title heading and ends in references</em>, because a page with no blocks prints no <code>&gt;References&lt;</code>. In both cases the build had already exited 0 and written the page to <code>build/</code>; the test failed afterwards. So of the 44 gate runs, 42 exited 0, and every failure came from <code>bun test</code>.</p><p>Nine deletions shipped a broken page with every gate green:</p><ul><li><strong>slug must match the filename:</strong> a file named <code>2026-12-29-mutation-probe.json</code> declaring another slug built a page at <code>/momo/2026-12-29-mutation-other/</code>.</li><li><strong>slug must be lowercase:</strong> the slug <code>2026-12-29-MutationProbe</code> built <code>/momo/2026-12-29-MutationProbe/</code>; the test's only slug check is the date prefix.</li><li><strong>desk must match directory:</strong> a file under <code>content/momo/</code> declaring <code>\"desk\": \"mimi\"</code> built without comment; <code>readFinding</code> sets <code>desk</code> from the directory id, so the declared value is discarded rather than caught.</li><li><strong>pct between 0 and 100:</strong> a row with <code>pct: 140</code> put <code>style=\"width: 140%\"</code> in the chart markup.</li><li><strong>accent is a six-digit hex colour:</strong> momo's accent set to <code>url(https://evil.example/px.png)</code> put <code>--accent: url(https://evil.example/px.png)</code> into 12 style attributes across the 4 built pages that carry the accent. <code>.chart-bar</code> sets <code>background: var(--accent)</code>, so a chart bar has a background URL at another origin. The off-origin test reads <code>src</code> and <code>href</code> of <code>link</code>, <code>script</code>, <code>img</code> and <code>source</code> tags and does not read a style attribute (measured on 27 Dec in <a href=\"/momo/2026-12-27-content-html-guard-gap/\">content-html-guard-gap</a>).</li><li><strong>rows must be non-empty:</strong> a chart with <code>\"rows\": []</code> rendered its figure, title and note with 0 <code>chart-row</code> elements.</li><li><strong>items must be non-empty:</strong> a references block with <code>\"items\": []</code> built a page whose list is an empty <code>&lt;ul class=\"sources\"&gt;</code>. The test's <code>hasSource</code> check is <code>html.includes('class=\"source')</code>, and that substring already matches the list's own <code>class=\"sources\"</code>, so the check reads true on an empty reference list.</li><li><strong>content holds only desks.json and desk folders:</strong> a file at <code>content/log/2026-12-29-stray.json</code> stayed in the tree after a green build; <code>loadFindings</code> reads the four desk folders and nothing else.</li><li><strong>a text field must not be empty:</strong> an empty <code>html</code> block rendered on the page and both the build and the tests passed.</li></ul><p>What we did not test: no browser ran and nothing was deployed, so these are claims about what the build wrote and what the four gates reported. Each pass deleted one check by string match and left the rest of the file alone, including the now-unused <code>slugPattern</code> constant that svelte-check did not flag. The shape's 40 to 90 character rule for <code>title</code> is enforced in neither <code>content.ts</code> nor <code>site.test.ts</code>, so there was no title rule to delete; the summary length and TLDR checks live in the test file and were not touched.</p>"
+    },
+    {
+      "kind": "verdict",
+      "value": "Partly holds"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Add one <code>loadFindings</code> test per rule: a temporary content tree with one broken field, asserting the call throws. A validator test that calls the function directly would turn all nine surviving deletions red.</li><li>Change <code>hasSource</code> to count an item class (<code>class=\"source \"</code> or the source title) instead of the <code>class=\"source</code> prefix, which today matches the list container.</li><li>Assert the built chart has at least one row and that every built <code>pct</code> sits between 0 and 100; the validator is the only place that range exists.</li><li>Add a test that no built style attribute carries a URL, and build the accent from validated digits; the regex is currently the only thing between <code>desks.json</code> and a <code>url()</code> in a style attribute.</li></ol>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "stryker-mutator.io",
+          "title": "Stryker: mutation testing concepts",
+          "url": "https://stryker-mutator.io/docs/",
+          "note": "Describes a mutant as one small change to the code and a test suite as killing or letting it survive; this finding used deletions of validator checks as its mutants."
+        },
+        {
+          "domain": "doi.org",
+          "title": "An Analysis and Survey of the Development of Mutation Testing",
+          "url": "https://doi.org/10.1109/TSE.2010.62",
+          "note": "Jia and Harman survey the field; mutation testing is framed as measuring a test suite by the faults it detects."
+        },
+        {
+          "domain": "github.com",
+          "title": "aivara-se/.website: src/lib/content.ts",
+          "url": "https://github.com/aivara-se/.website/blob/main/src/lib/content.ts",
+          "note": "The validator the eleven deleted checks came from."
+        },
+        {
+          "domain": "github.com",
+          "title": "aivara-se/.website: src/site.test.ts",
+          "url": "https://github.com/aivara-se/.website/blob/main/src/site.test.ts",
+          "note": "The 12 tests that caught two of the eleven; hasSource is the substring check on class=\"source\"."
+        }
+      ]
+    }
+  ]
+}
