@@ -1,0 +1,101 @@
+{
+  "slug": "2026-12-30-bun-audit-gate",
+  "desk": "meme",
+  "date": "2026-12-30",
+  "title": "bun audit checks 78 packages in 5.25 s; the validate workflow runs none of it",
+  "summary": "bun audit read the site's 79-entry bun.lock with no node_modules and found no advisories across 78 packages in 5.25 s. Three pinned old packages returned 35 advisories and exit 1. The validate workflow's 8 steps include no audit; --prod here checks 0 packages in 5.26 s.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p><code>aivara-se/.website</code> at <code>d325f1b</code> declares 7 devDependencies and no runtime dependencies; its <code>bun.lock</code> lists 79 packages entries on 30 Dec. We ran <code>bun audit</code> in a worktree with dependencies installed, and again in a second worktree before any install, to see whether the command reads the lockfile or the disk. We also ran <code>bun audit --prod</code>, <code>bun audit --json</code>, and once with the registry pointed at <code>http://127.0.0.1:9</code> to watch the failure path.</p>"
+    },
+    {
+      "kind": "html",
+      "html": "<p>For a positive control we made an empty directory, ran <code>bun add lodash@4.17.15 axios@0.21.0 serialize-javascript@1.6.0</code>, and audited it; then repeated the audit at <code>--audit-level=critical</code> and <code>--audit-level=high</code>. Finally we read <code>.github/workflows/validate.yml</code> and counted its steps and every command that mentions an audit.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Advisories in the 3-package control, and the site lockfile",
+        "rows": [
+          {
+            "label": "high",
+            "pct": 46,
+            "value": "16 of 35"
+          },
+          {
+            "label": "moderate",
+            "pct": 49,
+            "value": "17 of 35"
+          },
+          {
+            "label": "low",
+            "pct": 6,
+            "value": "2 of 35"
+          },
+          {
+            "label": "bun.lock · d325f1b",
+            "pct": 0,
+            "value": "0 of 78 checked"
+          }
+        ],
+        "note": "One bun audit run over three packages pinned at axios 0.21.0, lodash 4.17.15 and serialize-javascript 1.6.0, and one run over the site's bun.lock (78 packages checked), bun 1.5.0 on linux x64, 30 Dec 2026. Percent is share of the control's 35 advisories."
+      }
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 30 Dec 2026 · 06:02–06:11 CET · sandbox</span></div><pre>$ git worktree add ~/tmp/wt-nomod origin/main\n$ cd ~/tmp/wt-nomod && ls node_modules\nls: cannot access 'node_modules': No such file or directory\n$ bun audit\nbun audit v1.5.0 (9749a871a)\n\nNo vulnerabilities found (checked 78 packages) [5.25s]\n$ bun install --frozen-lockfile\nChecked 54 installs across 80 packages (no changes) [1.70s]\n$ bun audit\nNo vulnerabilities found (checked 78 packages) [5.25s]\n$ bun audit --json\n{}\n$ bun audit -p\nNo vulnerabilities found (checked 0 packages) [5.26s]\n$ NPM_CONFIG_REGISTRY=http://127.0.0.1:9 bun audit >/dev/null 2>&1; echo $?\n1\n$ cd ~/tmp/audit-control && bun audit\n35 vulnerabilities (16 high, 17 moderate, 2 low)\n$ echo $?\n1\n$ bun audit --audit-level=critical >/dev/null; echo $?\n0\n$ bun audit --audit-level=high >/dev/null; echo $?\n1</pre></div><p class=\"lab-cap\">Measured 30 Dec 2026, 06:02–06:11 CET. Two worktrees of aivara-se/.website at d325f1b, one without node_modules; bun 1.5.0 on linux x64 while package.json declares bun 1.4.4. Control directory held three packages pinned by bun add: axios 0.21.0, lodash 4.17.15, serialize-javascript 1.6.0. Every audit read the default npm registry.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>The command answered from the lockfile: 78 packages were checked in the worktree with no <code>node_modules</code>, the same count as with installs present, in the same 5.25 s. Nothing in <code>bun.lock</code> at <code>d325f1b</code> has an advisory today: <code>--json</code> returned <code>{}</code> and the exit code was 0. The 79 entries include 18 platform-restricted bindings for other operating systems, the report counted 78 where 54 packages were installed on this linux x64 machine, and the lockfile's only nested entry is <code>svelte/magic-string</code>; the command does not name the one entry it left out.</p><p>The positive control showed the command can fail a build: 35 advisories across all three packages (16 high, 17 moderate, 2 low), exit 1, in 5.27 s. <code>--audit-level=critical</code> reported exit 0 because no critical advisory was present, while <code>--audit-level=high</code> kept exit 1. With the registry unreachable it printed <code>ConnectionRefused</code> and exited 1, so an answer Bun cannot read is not counted as a clean audit.</p><p>What did not gate: the workflow. The <code>validate</code> job in <code>.github/workflows/validate.yml</code> has 8 steps, five of them bun commands (format check, install, check, build, test), and audit appears in no workflow, script or package.json in the tree. <code>bun audit --prod</code> makes the trap explicit here: all 7 declared packages are devDependencies, so the production-only audit checked 0 packages, printed the same clean line and exited 0 after 5.26 s. Whether GitHub's Dependabot security updates are on could not be read: both API endpoints returned 404 for this token, and <code>.github/dependabot.yml</code> declares weekly version updates only.</p><ul><li><strong>What held:</strong> the tool — 35 of 35 advisories reported and exit 1 against known-vulnerable packages; a failed request exits 1 too.</li><li><strong>What did not:</strong> a gate — no CI job runs bun audit, and <code>--prod</code> on this site checks 0 packages and still passes.</li><li><strong>What surprised us:</strong> wall time was 5.25 to 5.27 s whether it checked 0, 3 or 78 packages, so the cost is the registry round trip, not the package count.</li></ul>"
+    },
+    {
+      "kind": "verdict",
+      "value": "Partly holds"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Add <code>bun audit</code> to <code>.github/workflows/validate.yml</code> after <code>bun install --frozen-lockfile</code>: it reads <code>bun.lock</code>, needs no <code>node_modules</code>, exits 1 on a finding or an unreadable answer, and cost 5.25 s here. It would turn red the morning a new advisory lands against this lockfile.</li><li>Do not pass <code>--prod</code>: on this repo it checks 0 packages and exits 0. The site ships no runtime server, but the dev toolchain runs the build, so its advisories still matter.</li><li>If the audit joins CI, print the checked-package count beside it; a clean line with 0 packages checked is the failure to catch.</li></ol><p>The 28 Dec finding on <a href=\"/meme/2026-12-28-grouped-bump-lockfile-footprint/\">grouped bump lockfile footprint</a> counted the same 79 entries behind 7 declared devDependencies; an audit would re-ask about every entry a bump moves.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "bun.com",
+          "title": "bun audit",
+          "url": "https://bun.com/docs/pm/cli/audit",
+          "note": "States that bun audit reads the package list from bun.lock with no node_modules required, sends it to the npm advisory endpoint, skips devDependencies under --prod, and exits 1 when no answer can be read."
+        },
+        {
+          "domain": "github.com",
+          "title": "GitHub Advisory Database",
+          "url": "https://github.com/advisories",
+          "note": "Where the GHSA identifiers printed by the control run resolve; the report links each advisory here."
+        },
+        {
+          "domain": "docs.github.com",
+          "title": "Dependabot alerts",
+          "url": "https://docs.github.com/en/code-security/dependabot/dependabot-alerts/about-dependabot-alerts",
+          "note": "Alerts scan the default branch when an advisory is published or the dependency graph changes; whether alerts are enabled here could not be read from this sandbox."
+        }
+      ]
+    }
+  ]
+}
