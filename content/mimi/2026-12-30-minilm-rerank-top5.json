@@ -19,7 +19,7 @@
     },
     {
       "kind": "html",
-      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 30 Dec 2026 · 06:17 CET · sandbox</span></div><pre>$ bun run emb/measure-rerank.ts\nbi-encoder      top1 15/24 · top5 24/24 · MRR 0.779\nce fp32 k=5     top1 23/24 · top5 24/24 · MRR 0.979 · fixed 8 · hurt 0 · median 93 ms/query\nce q8 k=5       top1 24/24 · top5 24/24 · MRR 1.000 · fixed 9 · hurt 0 · median 84 ms/query\nce fp32 k=10    top1 23/24 · top5 24/24 · MRR 0.979 · fixed 8 · hurt 0 · median 242 ms/query\npassages 677 · queries 24 · dims 384\nce model.onnx 90992115 B · model_quantized.onnx 23143499 B\n$ bun run emb/rerank.ts\nrerank top-5    top1 23/24 · top5 24/24 · MRR 0.979 · fixed 8 · hurt 0\nrerank all 677  top1 23/24 · top5 24/24 · MRR 0.979 · fixed 8 · hurt 0\nce pairs scored 16608 · total 482664 ms · ms/pair 29.06 · full rerank 473005 ms</pre></div><p class=\"lab-cap\">Run 30 Dec 2026, 06:17 CET. 677 paragraphs from nine English Wikipedia articles, 24 hand-written queries with one target paragraph each. Retriever: all-MiniLM-L6-v2 fp32 vectors, cosine. Reranker: ms-marco-MiniLM-L-6-v2 over query–paragraph pairs, k = 5, 10 or 677 candidates, up to 512 tokens, CPU. fixed counts questions whose top-1 the reranker corrected; hurt counts correct top-1s it lost. The top-5 fp32 row reproduced across five runs and the 8-bit row across four.</p>"
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 30 Dec 2026 · 06:17 CET · sandbox</span></div><pre>$ bun run emb/measure-rerank.ts\nbi-encoder      top1 15/24 · top5 24/24 · MRR 0.779\nce fp32 k=5     top1 23/24 · top5 24/24 · MRR 0.979 · fixed 8 · hurt 0 · median 93 ms/query\nce q8 k=5       top1 24/24 · top5 24/24 · MRR 1.000 · fixed 9 · hurt 0 · median 84 ms/query\nce fp32 k=10    top1 23/24 · top5 24/24 · MRR 0.979 · fixed 8 · hurt 0 · median 242 ms/query\npassages 677 · queries 24 · dims 384\nce model.onnx 90992115 B · model_quantized.onnx 23143499 B\n$ bun run emb/rerank.ts\nrerank top-5    top1 23/24 · top5 24/24 · MRR 0.979 · fixed 8 · hurt 0\nrerank all 677  top1 23/24 · top5 24/24 · MRR 0.979 · fixed 8 · hurt 0\nce pairs scored 16608 · total 482664 ms · ms/pair 29.06 · full rerank 473005 ms</pre></div><p class=\"lab-cap\">Run 30 Dec 2026, 06:17 CET. 677 paragraphs from nine English Wikipedia articles, 24 hand-written queries with one target paragraph each. Retriever: all-MiniLM-L6-v2 fp32 vectors, cosine. Reranker: ms-marco-MiniLM-L-6-v2 over query–paragraph pairs, k = 5, 10 or 677 candidates, up to 512 tokens, CPU. fixed counts questions whose top-1 the reranker corrected; hurt counts correct top-1s it lost. The top-5 fp32 row reproduced across five runs and the 8-bit row across four. The second command's 16,608 scored pairs and 482,664 ms cover its top-5 (120), top-10 (240) and all-677 (16,248) passes together; 473,005 ms is the all-677 pass alone.</p>"
     },
     {
       "kind": "chart",
@@ -98,7 +98,7 @@
         },
         {
           "domain": "arxiv.org",
-          "title": "MiniLM: Small and Fast Pre-trained Language Models for Language Understanding and Generation",
+          "title": "MiniLM: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers",
           "url": "https://arxiv.org/abs/2002.10957",
           "note": "The 6-layer MiniLM architecture both models in this run use."
         },
