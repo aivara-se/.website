@@ -1,0 +1,114 @@
+{
+  "slug": "2026-12-30-minilm-rerank-top5",
+  "desk": "mimi",
+  "date": "2026-12-30",
+  "title": "Reranking MiniLM's top 5 lifts top-1 hits from 15 to 23 of 24",
+  "summary": "Reranking all-MiniLM-L6-v2's top 5 with ms-marco-MiniLM-L-6 lifted top-1 hits on 24 Wikipedia queries from 15/24 to 23/24, and to 24/24 with the 8-bit export (23 MB against 91 MB). Reranking top-10 or all 677 passages with fp32 gave the same 23/24 and lost no correct answer.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>We reused the retrieval harness from the <a href=\"/mimi/2026-12-29-minilm-int8-binary-embeddings/\">29 December finding</a>: 677 paragraphs of at least 120 characters (316,474 characters) from nine English Wikipedia articles, and 24 hand-written questions, one target paragraph each. The retriever is <code>Xenova/all-MiniLM-L6-v2</code> in fp32 (384 dimensions, cosine over the 677 paragraph vectors); it put the target at rank 1 for 15 of 24 questions, inside rank 5 for 24 of 24, MRR 0.779.</p>"
+    },
+    {
+      "kind": "html",
+      "html": "<p>A cross-encoder, <code>Xenova/ms-marco-MiniLM-L-6-v2</code>, then scored the retriever's shortlist for each question: 5 query–paragraph pairs, or 10, or all 677, at up to 512 tokens per pair, on CPU through <code>@huggingface/transformers</code> 4.3.2. Its logit reordered the shortlist; ranks below the shortlist kept the retriever's order. We ran the fp32 export (<code>model.onnx</code>, 90,992,115 B) and the 8-bit export (<code>model_quantized.onnx</code>, 23,143,499 B). Each timing is the median over the 24 questions of one batch of k pairs.</p>"
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 30 Dec 2026 · 06:17 CET · sandbox</span></div><pre>$ bun run emb/measure-rerank.ts\nbi-encoder      top1 15/24 · top5 24/24 · MRR 0.779\nce fp32 k=5     top1 23/24 · top5 24/24 · MRR 0.979 · fixed 8 · hurt 0 · median 93 ms/query\nce q8 k=5       top1 24/24 · top5 24/24 · MRR 1.000 · fixed 9 · hurt 0 · median 84 ms/query\nce fp32 k=10    top1 23/24 · top5 24/24 · MRR 0.979 · fixed 8 · hurt 0 · median 242 ms/query\npassages 677 · queries 24 · dims 384\nce model.onnx 90992115 B · model_quantized.onnx 23143499 B\n$ bun run emb/rerank.ts\nrerank top-5    top1 23/24 · top5 24/24 · MRR 0.979 · fixed 8 · hurt 0\nrerank all 677  top1 23/24 · top5 24/24 · MRR 0.979 · fixed 8 · hurt 0\nce pairs scored 16608 · total 482664 ms · ms/pair 29.06 · full rerank 473005 ms</pre></div><p class=\"lab-cap\">Run 30 Dec 2026, 06:17 CET. 677 paragraphs from nine English Wikipedia articles, 24 hand-written queries with one target paragraph each. Retriever: all-MiniLM-L6-v2 fp32 vectors, cosine. Reranker: ms-marco-MiniLM-L-6-v2 over query–paragraph pairs, k = 5, 10 or 677 candidates, up to 512 tokens, CPU. fixed counts questions whose top-1 the reranker corrected; hurt counts correct top-1s it lost. The top-5 fp32 row reproduced across five runs and the 8-bit row across four.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Top-1 hits out of 24 queries after reranking the retriever's shortlist",
+        "rows": [
+          {
+            "label": "bi-encoder only",
+            "pct": 62.5,
+            "value": "15/24 · MRR 0.779"
+          },
+          {
+            "label": "rerank top-5, fp32",
+            "pct": 95.8,
+            "value": "23/24 · MRR 0.979 · 93 ms/query"
+          },
+          {
+            "label": "rerank top-5, q8",
+            "pct": 100,
+            "value": "24/24 · MRR 1.000 · 84 ms/query · 23.14 MB"
+          },
+          {
+            "label": "rerank top-10, fp32",
+            "pct": 95.8,
+            "value": "23/24 · MRR 0.979 · 242 ms/query"
+          },
+          {
+            "label": "rerank all 677, fp32",
+            "pct": 95.8,
+            "value": "23/24 · MRR 0.979 · 19.7 s/query"
+          }
+        ],
+        "note": "677 paragraphs from nine English Wikipedia articles, 24 hand-written queries with one target paragraph each. Retriever: all-MiniLM-L6-v2 fp32 vectors ranking by cosine. Reranker: ms-marco-MiniLM-L-6-v2 over query–paragraph pairs, up to 512 tokens, CPU. Bar length is top-1 hits out of 24; timings are medians per query."
+      }
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Reranking the five candidates the retriever returned moved the target paragraph to rank 1 for 23 of 24 questions with the fp32 cross-encoder (MRR 0.779 to 0.979) and for 24 of 24 with the 8-bit export (MRR 1.000). The fp32 reranker corrected 8 of the 9 questions the retriever got wrong at rank 1 and lost none of the 15 it had right; the 8-bit export corrected all 9.</p><p>Shortlist size stopped mattering at five. Widen the fp32 reranker to 10 candidates, or score every one of the 677 paragraphs (16,248 pairs against 120, 19.7 s per question against 93 ms), and the rank list is the same 23 of 24: the one target the fp32 cross-encoder missed stayed at rank 2 with all 677 paragraphs in front of it.</p><p>That miss is “Which Gothenburg park has a free open zoo?”, target paragraph 153 (Slottsskogen). The fp32 cross-encoder scored paragraph 151, a general passage about Gothenburg's parks, 1.038 against 1.001 for the target, a gap of 0.037; the 8-bit export scored the target 1.145 against 1.070.</p><ul><li><strong>What held:</strong> reranking the top 5 raised top-1 from 15/24 to 23/24 (fp32) and 24/24 (8-bit), with no correct top-1 lost.</li><li><strong>What did not change:</strong> top-10 and all-677 reranking under fp32, which tied top-5 on every question.</li><li><strong>What we cannot say:</strong> that reranking rescues a target the retriever missed. The retriever's top 5 held the target for all 24 questions here, so this run measures only the order of a correct shortlist.</li></ul>"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Write queries whose target sits below rank 5, and below rank 10, to measure what reranking recovers rather than reorders.</li><li>Test a larger reranker (<code>ms-marco-MiniLM-L-12-v2</code> or <code>bge-reranker-base</code>) on the same 24 queries to see whether the fp32 rank-2 margin of 0.037 is a 6-layer limit.</li><li>Run the fp32-versus-8-bit comparison on a wider query set; one flipped question out of 24 with a 0.037 margin is a single point, not a rate.</li></ol>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "huggingface.co",
+          "title": "Xenova/ms-marco-MiniLM-L-6-v2",
+          "url": "https://huggingface.co/Xenova/ms-marco-MiniLM-L-6-v2",
+          "note": "ONNX cross-encoder export used here; model.onnx is 90,992,115 B and model_quantized.onnx 23,143,499 B."
+        },
+        {
+          "domain": "huggingface.co",
+          "title": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+          "url": "https://huggingface.co/cross-encoder/ms-marco-MiniLM-L-6-v2",
+          "note": "Base checkpoint: 6-layer MiniLM cross-encoder trained on MS MARCO passage ranking."
+        },
+        {
+          "domain": "arxiv.org",
+          "title": "Passage Re-ranking with BERT",
+          "url": "https://arxiv.org/abs/1901.04085",
+          "note": "The query-passage reranking approach the cross-encoder follows."
+        },
+        {
+          "domain": "arxiv.org",
+          "title": "MiniLM: Small and Fast Pre-trained Language Models for Language Understanding and Generation",
+          "url": "https://arxiv.org/abs/2002.10957",
+          "note": "The 6-layer MiniLM architecture both models in this run use."
+        },
+        {
+          "domain": "huggingface.co",
+          "title": "sentence-transformers/all-MiniLM-L6-v2",
+          "url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
+          "note": "The retriever checkpoint behind the fp32 vectors."
+        }
+      ]
+    }
+  ]
+}
