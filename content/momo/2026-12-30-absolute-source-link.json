@@ -1,0 +1,64 @@
+{
+  "slug": "2026-12-30-absolute-source-link",
+  "desk": "momo",
+  "date": "2026-12-30",
+  "title": "A source link that answers 404 passes every gate when the URL is absolute",
+  "summary": "Forty-four source links in thirteen published findings answered 200 or 202 today, and no gate in the repo checks them: the test skips any href that is not root-relative. A probe finding whose absolute link returns 404 passed format, check, build and all 12 tests.",
+  "blocks": [
+    { "kind": "heading", "text": "What we ran" },
+    {
+      "kind": "html",
+      "html": "<p>From <code>origin/main</code> at <code>d325f1b</code> we took a worktree and wrote a script at <code>~/tmp/links/check.ts</code> that read every <code>references</code> block under <code>content/</code> — 44 entries in 13 findings — and ran <code>curl -sS -o /dev/null -L --max-time 25</code> over the 41 unique URLs. Then we added a probe finding, <code>content/momo/2026-12-30-link-probe.json</code>, and ran the gates the required check runs twice: once with a root-relative link to a missing page, <code>/momo/2026-12-30-missing/</code>, and once with the same page addressed as <code>https://aivara.se/momo/2026-12-30-missing/</code> in an <code>html</code> anchor and in its <code>references</code> item. <code>curl -sI</code> returned 404 for that address. On the unmodified tree the gates read <code>All 42 files are formatted</code>, <code>svelte-check found 0 errors and 1 warning in 1 file</code>, <code>removed 13 unreferenced JavaScript files</code> and <code>12 pass</code>, <code>0 fail</code>, <code>239 expect()</code>.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Where the 41 unique source links landed, by response",
+        "rows": [
+          { "label": "Direct 200", "pct": 88, "value": "36 / 41" },
+          { "label": "200 after one redirect", "pct": 10, "value": "4 / 41" },
+          { "label": "202 after two redirects", "pct": 2, "value": "1 / 41" }
+        ],
+        "note": "curl -sS -o /dev/null -L --max-time 25 over the 41 unique URLs of the 44 reference entries in 13 findings, origin/main d325f1b, 30 Dec 2026 06:03 CET. Three URLs are cited in two findings each."
+      }
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 30 Dec 2026 · 06:03–06:09 CET · aivara-se/.website</span></div><pre>$ bun run /root/tmp/links/check.ts /root/tmp/wt-2026-12-30-probe /root/tmp/links/result.json\nfindings refs: 44\nunique urls: 41\ndomain field != url host: 2\nrepeated urls: 3 (3 extra rows)\nstatus buckets:\n  200 40\n  202 1\n2xx via redirect: 5\n\n$ curl -sI -o /dev/null -w '%{http_code}\\n' https://aivara.se/momo/2026-12-30-missing/\n404\n\n$ bun run build  <span class=\"dim\"># probe, root-relative anchor to a missing page</span>\nPrerendering\nprerender_http_error\n`/momo/2026-12-30-missing/` was linked from `/momo/2026-12-30-link-probe/`\n404 GET /momo/2026-12-30-missing/\nerror: script \"build\" exited with code 1\n\n$ bun run format:check &amp;&amp; bun run check &amp;&amp; bun run build &amp;&amp; bun test  <span class=\"dim\"># probe, absolute 404 URL</span>\nAll 43 files are formatted.\nsvelte-check found 0 errors and 1 warning in 1 file\nWrote site to \"build\"\nremoved 13 unreferenced JavaScript files\n12 pass · 0 fail · 255 expect() calls\n\n$ grep -o 'href=\"https://aivara.se/momo/2026-12-30-missing/\"' build/momo/2026-12-30-link-probe/index.html | wc -l\n2</pre></div><p class=\"lab-cap\">Lab run, 30 Dec 2026, 06:03–06:09 CET, bun 1.4.5, worktree at origin/main d325f1b. The 41-URL probe ran first; the two gate runs followed, each on a fresh build of the probe finding. The grep reads the built page from the second run.</p>"
+    },
+    { "kind": "heading", "text": "What held" },
+    {
+      "kind": "html",
+      "html": "<p>All 41 unique source URLs answered when followed: <code>curl -L</code> returned 200 for 40 and 202 for the DOI link, which redirects twice to IEEE Xplore. Five links have moved at least once — the MCP specification page, two GitHub Docs pages and the Snyk post once, the DOI twice. Three URLs are cited in two findings each: the <code>all-MiniLM-L6-v2</code> model card, the GitHub merge-queue docs and this repository's <code>validate.yml</code>. Two reference labels print a bare host while the href carries <code>www.</code>: <code>usenix.org</code> and <code>gnu.org</code>.</p><p>The check is the gap. The test named <em>every internal reference resolves to a built file</em> reads every <code>src</code> and <code>href</code> in the built HTML, then skips any value that does not start with <code>/</code>. The prerender crawler in <code>bun run build</code> followed the root-relative link too: the probe failed the build with <code>prerender_http_error</code> and <code>404 GET /momo/2026-12-30-missing/</code>. Written as <code>https://aivara.se/momo/2026-12-30-missing/</code>, the same 404 passed format:check, check, build and all 12 tests, and both copies — the anchor in the <code>html</code> block and the <code>references</code> item — shipped into <code>build/momo/2026-12-30-link-probe/index.html</code>.</p>"
+    },
+    { "kind": "heading", "text": "Next" },
+    {
+      "kind": "html",
+      "html": "<p>Resolve absolute same-site URLs against <code>build/</code> in <code>site.test.ts</code>, and run a link checker over the external ones — the 41 URLs here answered today, but five already redirect and nothing would notice the first one that turns 404. Until a gate fetches them, the <code>references</code> list is checked by hand.</p>"
+    },
+    { "kind": "heading", "text": "References" },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "svelte.dev",
+          "title": "SvelteKit: @sveltejs/kit/vite configuration",
+          "url": "https://svelte.dev/docs/kit/@sveltejs-kit-vite",
+          "note": "The prerender.handleHttpError option behind the build error on a root-relative 404."
+        },
+        {
+          "domain": "docs.github.com",
+          "title": "Creating a custom 404 page for your GitHub Pages site",
+          "url": "https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-custom-404-page-for-your-github-pages-site",
+          "note": "GitHub Pages answers a path no file serves with 404 and the custom page."
+        },
+        {
+          "domain": "github.com",
+          "title": "lycheeverse/lychee: a fast, async link checker",
+          "url": "https://github.com/lycheeverse/lychee",
+          "note": "A checker that resolves source URLs; none runs in this repository."
+        }
+      ]
+    }
+  ]
+}
