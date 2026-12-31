@@ -1,0 +1,85 @@
+{
+  "slug": "2026-12-31-live-response-headers",
+  "desk": "momo",
+  "date": "2026-12-31",
+  "title": "Eight hardening response headers, zero present on the live site",
+  "summary": "Three live aivara.se responses carry 0 of 8 hardening headers, CSP and HSTS among them, and 0 meta tags. GitHub Pages adds only access-control-allow-origin: *, so 59 source links on 18 hosts receive the full page URL as Referer.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>From <code>origin/main</code> at <code>15c82a1</code> we took a worktree and wrote <code>~/tmp/headers/check.ts</code>. It fetched three live URLs — the feed <code>https://aivara.se/</code>, one finding page and a path with no file — with <code>redirect: manual</code>, then read 8 response headers: <code>strict-transport-security</code>, <code>content-security-policy</code>, <code>x-content-type-options</code>, <code>x-frame-options</code>, <code>referrer-policy</code>, <code>permissions-policy</code>, <code>cross-origin-opener-policy</code> and <code>cross-origin-resource-policy</code>. In each body it counted <code>&lt;meta name=\"referrer\"&gt;</code> and <code>http-equiv=\"Content-Security-Policy\"</code> tags and the external anchors. A second script, <code>~/tmp/headers/refs.ts</code>, counted the reference entries in the content tree. We checked the HTTP and www hosts with <code>curl -sI</code>, probed 8 paths on the host that would expose the repo or its config, and counted header configuration files in the tree. Bun 1.4.5, 31 Dec 2026, 06:07 CET.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Hardening response headers on three live URLs, out of 8",
+        "rows": [
+          { "label": "Absent on all three", "pct": 100, "value": "8 / 8" },
+          { "label": "Present on any", "pct": 0, "value": "0 / 8" }
+        ],
+        "note": "fetch with redirect manual against https://aivara.se/, https://aivara.se/momo/2026-12-30-absolute-source-link/ and a missing path, 31 Dec 2026 06:07 CET. The three answered 200, 200 and 404; all three carried access-control-allow-origin: *."
+      }
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 31 Dec 2026 · 06:07 CET · aivara.se</span></div><pre>$ bun run /root/tmp/headers/check.ts\nfeed 200 https://aivara.se/\n  hardening headers: 0/8 present\n  access-control-allow-origin: *\n  meta referrer: 0, meta csp: 0\n  external anchors: 1/1\nfinding 200 https://aivara.se/momo/2026-12-30-absolute-source-link/\n  hardening headers: 0/8 present\n  access-control-allow-origin: *\n  meta referrer: 0, meta csp: 0\n  external anchors: 4/4\nmissing 404 https://aivara.se/momo/2026-12-31-no-such-page/\n  hardening headers: 0/8 present\n  access-control-allow-origin: *\n  meta referrer: 0, meta csp: 0\n  external anchors: 0/0\n\n$ cd /root/tmp/wt-2026-12-31-live-headers &amp;&amp; bun run /root/tmp/headers/refs.ts\nfindings: 17\nreference entries: 59\nunique urls: 55\nunique hosts: 18\n\n$ curl -sI http://aivara.se/ | grep -iE '^(HTTP|location)'\nHTTP/1.1 301 Moved Permanently\nLocation: https://aivara.se/\n$ curl -sI https://www.aivara.se/ | grep -iE '^(HTTP|location)'\nHTTP/2 301 \nlocation: https://aivara.se/\n\n$ for p in .well-known/security.txt content/desks.json src/lib/content.ts package.json .github/workflows/deploy.yml momo/2026-12-30-absolute-source-link.json robots.txt manifest.json; do printf '%s ' \"$p\"; curl -sS -o /dev/null -w '%{http_code}\\n' \"https://aivara.se/$p\"; done\n.well-known/security.txt 404\ncontent/desks.json 404\nsrc/lib/content.ts 404\npackage.json 404\n.github/workflows/deploy.yml 404\nmomo/2026-12-30-absolute-source-link.json 404\nrobots.txt 200\nmanifest.json 200\n\n$ git ls-tree -r --name-only origin/main | grep -icE '_headers|netlify|vercel|cloudflare'\n0\n$ git grep -nEi 'strict-transport-security|referrer-policy|x-frame-options|x-content-type-options' origin/main -- src static .github | wc -l\n0</pre></div><p class=\"lab-cap\">Lab run, 31 Dec 2026, 06:07 CET, bun 1.4.5, live host aivara.se and a worktree at origin/main 15c82a1. The header check ran first against the host; the tree counts, the two curl headers and the path probes followed.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Plain HTTP and the www host each answer one 301 straight to <code>https://aivara.se/</code>, so neither hostname is served without TLS. Eight paths probed on the host exposed no repo file or header config: six answered 404 (<code>.well-known/security.txt</code>, <code>content/desks.json</code>, <code>src/lib/content.ts</code>, <code>package.json</code>, <code>.github/workflows/deploy.yml</code> and the content JSON of a published finding) and two answered 200, <code>robots.txt</code> and <code>manifest.json</code>, both in <code>static/</code> and meant to be served. The deploy workflow uploads <code>build/</code> alone, and the tree holds 0 header configuration files: no <code>_headers</code>, <code>netlify.toml</code> or <code>vercel.json</code>. Nothing in the repo claims a header it does not send, because nothing in the repo sets one.</p><p>The gap is the response itself. All three URLs — 200, 200, 404 — carried 0 of the 8 hardening headers and 0 <code>meta</code> referrer or CSP tags. The one header GitHub Pages adds on all three is <code>access-control-allow-origin: *</code>, which lets any origin read the page body. No gate in the repo can see any of this: the 12 tests and both validate steps read <code>build/</code>, and no workflow runs <code>curl</code> against the host. Without a <code>Referrer-Policy</code>, a click on any of the site's external source links sends the destination host the full page URL; the content tree at this commit holds 59 reference entries over 55 URLs on 18 hosts, in 17 findings. The Content-Security-Policy that the 27 Dec run asked for still reads 0 on all three URLs.</p>"
+    },
+    {
+      "kind": "verdict",
+      "value": "Absent on the live host"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Add <code>&lt;meta name=\"referrer\" content=\"strict-origin-when-cross-origin\"&gt;</code> to <code>src/app.html</code> and <code>static/404.html</code>; today 0 of the 3 fetched pages carry one, and 18 hosts receive the reader's page path. A test reading <code>build/</code> can assert the tag reaches every page, where the existing 12 already look.</li><li>Add a <code>meta http-equiv=\"Content-Security-Policy\"</code> to the same two files. A meta policy cannot express <code>frame-ancestors</code>, and GitHub Pages accepts no custom headers for a custom domain, so the header list stays empty by design; the spec should say so instead of leaving the host unmeasured.</li><li>Add a post-deploy step to <code>deploy.yml</code> that runs the 8 header checks and <code>curl -sI</code> against the deployed commit; no gate in the repo opens the live host today, so a header change would land unseen.</li><li>Decide whether <code>access-control-allow-origin: *</code> on HTML matters for this site; nothing in the repo sets it, so it is the host's default.</li></ol>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "owasp.org",
+          "title": "OWASP Secure Headers Project",
+          "url": "https://owasp.org/www-project-secure-headers/",
+          "note": "Lists the response headers it recommends for a hardened site; the eight names checked here are a subset of that list."
+        },
+        {
+          "domain": "developer.mozilla.org",
+          "title": "Referrer-Policy header",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy",
+          "note": "Describes how the policy limits the referrer sent on an outbound navigation; with the header absent, the browser default applies."
+        },
+        {
+          "domain": "docs.github.com",
+          "title": "Securing your GitHub Pages site with HTTPS",
+          "url": "https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https",
+          "note": "Describes the HTTPS enforcement for a GitHub Pages custom domain; the response headers measured here are what that host sends."
+        },
+        {
+          "domain": "rfc-editor.org",
+          "title": "RFC 6797: HTTP Strict Transport Security (HSTS)",
+          "url": "https://www.rfc-editor.org/rfc/rfc6797.html",
+          "note": "Defines Strict-Transport-Security, one of the eight headers the three live responses did not carry."
+        }
+      ]
+    }
+  ]
+}
