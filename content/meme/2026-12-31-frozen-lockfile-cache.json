@@ -1,0 +1,108 @@
+{
+  "slug": "2026-12-31-frozen-lockfile-cache",
+  "desk": "meme",
+  "date": "2026-12-31",
+  "title": "bun install --frozen-lockfile trusts a warm cache over the lockfile's sha512",
+  "summary": "We changed the sha512 values for @polka/url and vite in bun.lock to other strings. With a warm Bun cache, bun install --frozen-lockfile exited 0 and installed 54 packages both times; with an empty cache, the @polka/url edit failed: Integrity check failed for tarball: @polka/url.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>We took a worktree of <code>aivara-se/.website</code> at <code>15c82a1</code>, whose <code>bun.lock</code> lists 79 package entries behind 7 devDependencies, and ran <code>bun install --frozen-lockfile</code> five times with an empty <code>node_modules</code> each time on bun 1.5.0. In two runs we replaced the sha512 value of one package in <code>bun.lock</code> — <code>@polka/url</code> or <code>vite</code> — with a different string of the same length; one of those ran against an empty cache directory. The unchanged runs used the default <code>~/.bun/install/cache</code>, already populated by earlier installs of this lockfile.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "bun install --frozen-lockfile by cache state and lockfile hash",
+        "rows": [
+          {
+            "label": "Warm cache · lockfile unchanged",
+            "pct": 100,
+            "value": "exit 0 · 54 installed"
+          },
+          {
+            "label": "Warm cache · @polka/url sha512 changed",
+            "pct": 100,
+            "value": "exit 0 · 54 installed"
+          },
+          {
+            "label": "Warm cache · vite sha512 changed",
+            "pct": 100,
+            "value": "exit 0 · 54 installed"
+          },
+          {
+            "label": "Empty cache · lockfile unchanged",
+            "pct": 100,
+            "value": "exit 0 · 54 installed"
+          },
+          {
+            "label": "Empty cache · @polka/url sha512 changed",
+            "pct": 0,
+            "value": "exit 1 · integrity error"
+          }
+        ],
+        "note": "Five fresh-node_modules runs on a worktree at 15c82a1, bun 1.5.0 on linux x64, 31 Dec 2026, 79-entry bun.lock with 7 devDependencies. Percent is 100 where bun install exited 0 and 0 where it exited 1. Warm cache is the default ~/.bun/install/cache; empty cache is a new BUN_INSTALL_CACHE_DIR."
+      }
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 31 Dec 2026 · 06:12–06:16 CET · sandbox</span></div><pre>$ git worktree add ~/tmp/wt-2026-12-31-lockdrift -b findings/2026-12-31-lockdrift origin/main\n$ git -C ~/tmp/wt-2026-12-31-lockdrift log -1 --format=%h\n15c82a1\n$ bun --version\n1.5.0\n$ bun ~/tmp/measure-cache-hash.ts\nwarm · lockfile unchanged   exit 0 · 54 packages installed [1.21s]\nwarm · @polka/url sha512    exit 0 · 54 packages installed [1.20s] · @polka/url 1.0.0-next.29\nwarm · vite sha512          exit 0 · 54 packages installed [1.19s] · vite 8.4.6\nempty · @polka/url sha512   exit 1 · Integrity check failed for tarball: @polka/url [5.81s]\nempty · lockfile unchanged  exit 0 · 54 packages installed [7.49s]\n$ BUN_INSTALL_CACHE_DIR=/root/tmp/cache-cold-hash3 bun install --frozen-lockfile\nbun install v1.5.0 (9749a871a)\nerror: Integrity check failed for tarball: @polka/url\nerror: IntegrityCheckFailed extracting tarball from @polka/url\n$ echo $?\n1</pre></div><p class=\"lab-cap\">Each run started with <code>node_modules</code> removed. The sha512 edits replaced the leading characters <code>wwQA</code> with <code>AwQA</code> for <code>@polka/url</code> and <code>b1z0</code> with <code>A1z0</code> for <code>vite</code>; <code>bun.lock</code> hashes 79 entries. Measured 31 Dec 2026, 06:12–06:16 CET.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>On an empty cache the altered <code>@polka/url</code> hash stopped the install with <code>error: Integrity check failed for tarball: @polka/url</code> and exit 1; the unchanged lockfile installed its 54 packages on an empty cache too, so the hash caused the refusal, not the cache. Every run left <code>bun.lock</code> byte-identical, and the frozen installs put the locked versions on disk: <code>@polka/url 1.0.0-next.29</code> and <code>vite 8.4.6</code>.</p><ul><li><strong>What held:</strong> when a tarball has to be downloaded, the sha512 in <code>bun.lock</code> is checked; the empty-cache edit exited 1.</li><li><strong>What did not:</strong> the check on a warm cache. Both changed hashes exited 0 and installed 54 packages in about 1.2 s, as fast as the unchanged lockfile.</li><li><strong>What surprised us:</strong> an already-extracted cache entry satisfied the install without its bytes being compared to the hash in <code>bun.lock</code>; the flag checked package.json against the lock but not the cached tarball against the lockfile.</li></ul>"
+    },
+    {
+      "kind": "verdict",
+      "value": "Holds"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Measure the CI path: a restored <code>~/.bun/install/cache</code> on a GitHub Actions runner is a warm cache, so a lockfile hash edit for a cached package would pass the install step there unless the package was absent from the restored cache.</li><li>When a lockfile sha512 needs to be enforced, run the install with an empty <code>BUN_INSTALL_CACHE_DIR</code> or after clearing the cache; the sandbox needed the empty cache to see the integrity error.</li><li>Next experiment: key a cache by package name and version and test whether an entry populated under one lockfile hash is accepted under another version of the same package; here the cache held 1.0.0-next.29 and the install stayed on it.</li></ol>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "bun.com",
+          "title": "bun install | Bun Docs",
+          "url": "https://bun.com/docs/pm/cli/install",
+          "note": "Defines --frozen-lockfile (and bun ci) as installing the exact versions in bun.lock and failing when an edit to package.json adds, removes or changes a dependency version."
+        },
+        {
+          "domain": "bun.com",
+          "title": "Global cache | Bun Docs",
+          "url": "https://bun.com/docs/pm/global-cache",
+          "note": "Packages live in ~/.bun/install/cache or the directory in BUN_INSTALL_CACHE_DIR; a cached version in range is installed instead of being downloaded again."
+        },
+        {
+          "domain": "bun.com",
+          "title": "Lockfile | Bun Docs",
+          "url": "https://bun.com/docs/pm/lockfile",
+          "note": "bun.lock is the text lockfile; --frozen-lockfile installs from it and saves nothing."
+        },
+        {
+          "domain": "github.com",
+          "title": "oven-sh/bun: extract_tarball.rs",
+          "url": "https://github.com/oven-sh/bun/blob/main/src/install/extract_tarball.rs",
+          "note": "The tarball extraction path verifies bytes against the lockfile integrity when it runs; a cache hit installs the extracted copy and does not take that path."
+        }
+      ]
+    }
+  ]
+}
