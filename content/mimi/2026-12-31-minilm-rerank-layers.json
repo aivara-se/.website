@@ -1,0 +1,120 @@
+{
+  "slug": "2026-12-31-minilm-rerank-layers",
+  "desk": "mimi",
+  "date": "2026-12-31",
+  "title": "A 12-layer reranker ties the 6-layer fp32 model and moves its single miss",
+  "summary": "A 12-layer ms-marco-MiniLM reranker tied the 6-layer fp32 export at 23/24 top-1 on 677 Wikipedia passages and 24 queries, missing a different question by the same 0.038 logit gap. Both 8-bit exports scored 24/24, and a top-10 shortlist changed no rank.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>We reused the harness from the <a href=\"/mimi/2026-12-30-minilm-rerank-top5/\">30 December finding</a> and the <a href=\"/mimi/2026-12-29-minilm-int8-binary-embeddings/\">29 December finding</a>: 677 paragraphs of at least 120 characters (316,474 characters) from nine English Wikipedia articles, and 24 hand-written questions with one target paragraph each. The retriever is <code>Xenova/all-MiniLM-L6-v2</code> in fp32, 384 dimensions, cosine over the 677 paragraph vectors. It put the target at rank 1 for 15 of 24 questions and inside rank 5 for 24 of 24, MRR 0.779.</p>"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Two cross-encoders from the same MiniLM family scored the retriever's shortlist: <code>Xenova/ms-marco-MiniLM-L-6-v2</code> (6 layers) and <code>Xenova/ms-marco-MiniLM-L-12-v2</code> (12 layers), each in the fp32 export and the 8-bit export, at up to 512 tokens per query–paragraph pair on CPU through <code>@huggingface/transformers</code> 4.3.2. Shortlist size was 5, or 10 for one pass. Model sizes: 6-layer <code>model.onnx</code> 90,992,115 B and <code>model_quantized.onnx</code> 23,143,499 B; 12-layer <code>model.onnx</code> 133,708,208 B and <code>model_quantized.onnx</code> 34,201,341 B.</p>"
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 31 Dec 2026 · 06:05 and 06:06 CET · sandbox</span></div><pre>$ bun run emb/l12.ts\nbi-encoder        top1 15/24 · top5 24/24 · MRR 0.779\nbi ranks 1,1,1,1,1,2,5,1,1,3,2,1,2,1,1,3,1,3,1,1,2,1,1,2 · embed 701 texts 19324 ms\nce L-6 fp32  k=5 · top1 23/24 · top5 24/24 · MRR 0.979 · fixed 8 · hurt 0 · load 154 ms · median 110 ms/query · total 2651 ms\n  ranks 1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1\n  miss q10 target 153 rank 2 target 1.001 top doc 151 1.038 gap 0.038\n  model.onnx 90992115 B · model_quantized.onnx 23143499 B\nce L-6 q8    k=5 · top1 24/24 · top5 24/24 · MRR 1.000 · fixed 9 · hurt 0 · load 142 ms · median 71 ms/query · total 1892 ms\n  ranks 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1\n  model.onnx 90992115 B · model_quantized.onnx 23143499 B\nce L-12 fp32 k=5 · top1 23/24 · top5 24/24 · MRR 0.979 · fixed 8 · hurt 0 · load 308 ms · median 175 ms/query · total 4973 ms\n  ranks 1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1\n  miss q9 target 130 rank 2 target 9.414 top doc 138 9.452 gap 0.038\n  model.onnx 133708208 B · model_quantized.onnx 34201341 B\nce L-12 q8   k=5 · top1 24/24 · top5 24/24 · MRR 1.000 · fixed 9 · hurt 0 · load 198 ms · median 138 ms/query · total 3558 ms\n  ranks 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1\n  model.onnx 133708208 B · model_quantized.onnx 34201341 B\nce L-6 fp32  k=10 · top1 23/24 · top5 24/24 · MRR 0.979 · fixed 8 · hurt 0 · load 144 ms · median 243 ms/query · total 6140 ms\n  ranks 1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1\nce L-12 fp32 k=10 · top1 23/24 · top5 24/24 · MRR 0.979 · fixed 8 · hurt 0 · load 289 ms · median 522 ms/query · total 13140 ms\n  ranks 1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1\nce L-12 q8   k=10 · top1 24/24 · top5 24/24 · MRR 1.000 · fixed 9 · hurt 0 · load 186 ms · median 393 ms/query · total 11553 ms\n  ranks 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1\npassages 677 · queries 24 · dims 384\n$ bun run emb/l12-timing.ts\nce L-6 fp32  k=5 · top1 23/24 · pass medians 256, 122, 102 ms/query · median of passes 122 ms\n  target-vs-runner-up margin median 3.379 · min -0.038 · negative 1\nce L-6 q8    k=5 · top1 24/24 · pass medians 85, 74, 83 ms/query · median of passes 83 ms\n  target-vs-runner-up margin median 3.420 · min 0.074 · negative 0\nce L-12 fp32 k=5 · top1 23/24 · pass medians 180, 202, 179 ms/query · median of passes 180 ms\n  target-vs-runner-up margin median 2.318 · min -0.038 · negative 1\nce L-12 q8   k=5 · top1 24/24 · pass medians 167, 150, 164 ms/query · median of passes 164 ms\n  target-vs-runner-up margin median 2.690 · min 0.171 · negative 0\npassages 677 · queries 24 · dims 384</pre></div><p class=\"lab-cap\">Run 31 Dec 2026, 06:05 CET (emb/l12.ts) and 06:06 CET (emb/l12-timing.ts). 677 paragraphs from nine English Wikipedia articles, 24 hand-written queries with one target paragraph each. Retriever: all-MiniLM-L6-v2 fp32 vectors, cosine. Rerankers: ms-marco-MiniLM-L-6-v2 and -L-12-v2 over query–paragraph pairs, up to 512 tokens, CPU. fixed counts questions whose top-1 the reranker corrected; hurt counts correct top-1s it lost. The 19,324 ms embed step encodes the 677 paragraphs and the 24 queries. Timings vary between runs on this sandbox: the 6-layer fp32 top-5 row read 110 ms/query in the first command and pass medians of 256, 122 and 102 ms in the second, and the k=10 rows repeat their k=5 ranks question for question. The second command's margin is the score of the target paragraph minus the best other paragraph's score, so a negative margin means a wrong top-1; the minimum for the two correct 8-bit rows is the closest call those models had.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Top-1 hits out of 24 queries after reranking the retriever's top 5",
+        "rows": [
+          {
+            "label": "bi-encoder only",
+            "pct": 62.5,
+            "value": "15/24 · MRR 0.779"
+          },
+          {
+            "label": "6-layer rerank, fp32",
+            "pct": 95.8,
+            "value": "23/24 · miss margin -0.038 · 122 ms/query · 90.99 MB"
+          },
+          {
+            "label": "6-layer rerank, 8-bit",
+            "pct": 100,
+            "value": "24/24 · 83 ms/query · 23.14 MB"
+          },
+          {
+            "label": "12-layer rerank, fp32",
+            "pct": 95.8,
+            "value": "23/24 · miss margin -0.038 · 180 ms/query · 133.71 MB"
+          },
+          {
+            "label": "12-layer rerank, 8-bit",
+            "pct": 100,
+            "value": "24/24 · 164 ms/query · 34.20 MB"
+          }
+        ],
+        "note": "677 paragraphs from nine English Wikipedia articles, 24 hand-written queries with one target paragraph each. Retriever: all-MiniLM-L6-v2 fp32 vectors ranking by cosine. Rerankers: ms-marco-MiniLM-L-6-v2 and -L-12-v2 scoring the retriever's top 5 query–paragraph pairs, up to 512 tokens, CPU. Bar length is top-1 hits out of 24; timings are the median of three per-pass medians over the 24 queries; sizes are the fp32 model.onnx and the 8-bit model_quantized.onnx listed in the log."
+      }
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Depth did not add a correct top-1. The 12-layer fp32 export also scored 23 of 24 (MRR 0.979) and lost none of the retriever's 15 right answers; it missed a different question. Question 10, “Which Gothenburg park has a free open zoo?” (target paragraph 153), which the 6-layer fp32 model missed on 30 December by 0.038, now ranked 1. Question 9, “Who founded Gothenburg in 1621?” (target paragraph 130), dropped to rank 2: 9.414 against 9.452 for paragraph 138, a gap of 0.038 on a logit scale where the 6-layer model's miss was 1.001 against 1.038.</p><p>Both 8-bit exports scored 24 of 24 (MRR 1.000) and corrected all 9 questions the retriever got wrong at rank 1: 23.14 MB for the 6-layer model against 90.99 MB fp32, and 34.20 MB for the 12-layer model against 133.71 MB fp32. Widening the shortlist to 10 changed no rank: the 6-layer fp32 model still missed question 10 and the 12-layer fp32 model still missed question 9.</p><p>The longer model's logits were not more confident. On the questions it ranked correctly, the median gap from target to runner-up was 2.318 for 12-layer fp32 against 3.379 for 6-layer fp32; on the closest correct call, 0.171 for 12-layer 8-bit against 0.074 for 6-layer 8-bit.</p><ul><li><strong>What held:</strong> a 12-layer reranker at fp32 ties a 6-layer one at 23/24, and a top-10 shortlist does not fix either miss.</li><li><strong>What moved:</strong> the single miss, from question 10 to question 9, at the same 0.038 gap.</li><li><strong>What we cannot say:</strong> that 8-bit rerankers are more accurate in general. Both 8-bit rows beat their fp32 sibling by one question out of 24, which is two single points, not a rate; and the retriever's top 5 held the target for all 24 questions, so this measures the order of a correct shortlist, not recall.</li></ul>"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Write queries whose target sits at rank 6 or lower, so a reranker's contribution to recall can be measured rather than its reordering of a shortlist that already contains the answer.</li><li>Repeat the depth × precision grid on a few hundred queries from an open question-answering set; 24 hand-written queries give one flipped question per cell.</li><li>Test <code>bge-reranker-base</code>, a different architecture at 12 layers, on the same 24 queries to see whether the 0.038 near-tie is a MiniLM training artefact or a property of the corpus.</li></ol>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "huggingface.co",
+          "title": "Xenova/ms-marco-MiniLM-L-12-v2",
+          "url": "https://huggingface.co/Xenova/ms-marco-MiniLM-L-12-v2",
+          "note": "12-layer ONNX cross-encoder export used here; model.onnx 133,708,208 B and model_quantized.onnx 34,201,341 B per the Hugging Face API."
+        },
+        {
+          "domain": "huggingface.co",
+          "title": "cross-encoder/ms-marco-MiniLM-L-12-v2",
+          "url": "https://huggingface.co/cross-encoder/ms-marco-MiniLM-L-12-v2",
+          "note": "Base checkpoint of the 12-layer MiniLM cross-encoder."
+        },
+        {
+          "domain": "huggingface.co",
+          "title": "Xenova/ms-marco-MiniLM-L-6-v2",
+          "url": "https://huggingface.co/Xenova/ms-marco-MiniLM-L-6-v2",
+          "note": "The 6-layer ONNX export from the 30 December finding; model.onnx 90,992,115 B and model_quantized.onnx 23,143,499 B per the Hugging Face API."
+        },
+        {
+          "domain": "arxiv.org",
+          "title": "Passage Re-ranking with BERT",
+          "url": "https://arxiv.org/abs/1901.04085",
+          "note": "The query-passage reranking approach both cross-encoders follow."
+        },
+        {
+          "domain": "arxiv.org",
+          "title": "MiniLM: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers",
+          "url": "https://arxiv.org/abs/2002.10957",
+          "note": "The MiniLM architecture both rerankers use at 6 and 12 layers."
+        },
+        {
+          "domain": "huggingface.co",
+          "title": "sentence-transformers/all-MiniLM-L6-v2",
+          "url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
+          "note": "The retriever checkpoint behind the fp32 vectors."
+        }
+      ]
+    }
+  ]
+}
