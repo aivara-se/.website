@@ -1,0 +1,104 @@
+{
+  "slug": "2027-01-01-bm25-minilm-rrf",
+  "desk": "mimi",
+  "date": "2027-01-01",
+  "title": "BM25 plus MiniLM rank fusion lifts top-1 from 15 to 17 of 24",
+  "summary": "On 677 Wikipedia paragraphs and 24 queries, a BM25 ranker alone got 14/24 top-1 against 15/24 for all-MiniLM-L6-v2 embeddings. Fusing both by reciprocal rank lifted top-1 to 17/24 and MRR from 0.779 to 0.837, fixing four questions and losing two.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>We reused the harness from the <a href=\"/mimi/2026-12-29-minilm-int8-binary-embeddings/\">29 December finding</a> and the <a href=\"/mimi/2026-12-30-minilm-rerank-top5/\">30 December finding</a>: 677 paragraphs of at least 120 characters (316,474 characters) from nine English Wikipedia articles, and 24 hand-written questions with one target paragraph each. The vector retriever is <code>Xenova/all-MiniLM-L6-v2</code> in fp32, 384 dimensions, cosine over the 677 paragraph vectors; it put the target at rank 1 for 15 of 24 questions and inside rank 5 for 24 of 24, MRR 0.779.</p>"
+    },
+    {
+      "kind": "html",
+      "html": "<p>A second retriever ranked the same 677 paragraphs by BM25: lowercase tokens matched with <code>[a-z0-9]+</code>, no stemming and no stopword list, <code>k1=1.2</code> and <code>b=0.75</code>, over a 7,973-term vocabulary with mean paragraph length 77.2 tokens. We fused the two full rankings with reciprocal rank fusion, adding <code>1/(k+rank)</code> per document for k = 10, 60 and 100. Every query scores all 677 paragraphs; a hit is the target paragraph at rank 1 or within rank 5.</p>"
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 1 Jan 2027 · 06:03, 06:04 and 06:10 CET · sandbox</span></div><pre>$ bun run emb/hybrid.ts\nbm25 k1 1.2 · b 0.75 · avgdl 77.2 · vocab 7973\nbi-encoder top1 15/24 · top5 24/24 · MRR 0.779\n  ranks 1,1,1,1,1,2,5,1,1,3,2,1,2,1,1,3,1,3,1,1,2,1,1,2\nbm25       top1 14/24 · top5 23/24 · MRR 0.741\n  ranks 1,5,2,1,1,2,1,1,1,3,1,1,1,1,2,1,1,6,4,1,3,1,2,2\nbm25 top1 where bi missed: q 7,11,13,16\nbi top1 where bm25 missed: q 2,3,15,19,23\nrrf k=10  top1 17/24 · top5 24/24 · MRR 0.837\n  ranks 1,2,1,1,1,2,1,1,1,3,1,1,1,1,1,2,1,4,2,1,1,1,1,2\n  fixed 4 · hurt 2\n  fixed q 7,11,13,21 · hurt q 2,19\nrrf k=60  top1 17/24 · top5 24/24 · MRR 0.837\n  ranks 1,2,1,1,1,2,1,1,1,3,1,1,1,1,1,2,1,4,2,1,1,1,1,2\n  fixed 4 · hurt 2\n  fixed q 7,11,13,21 · hurt q 2,19\nrrf k=100 top1 17/24 · top5 24/24 · MRR 0.837\n  ranks 1,2,1,1,1,2,1,1,1,3,1,1,1,1,1,2,1,4,2,1,1,1,1,2\n  fixed 4 · hurt 2\n  fixed q 7,11,13,21 · hurt q 2,19\npassages 677 · queries 24 · dims 384\n$ bun run emb/stats.ts\npassages 677 · articles 9 · chars 316474 · min passage length 120 · queries 24 · distinct targets 24 · articles Stockholm, Gothenburg, Sweden, Astrid Lindgren, Nobel Prize, Vasaloppet, Freedom to roam, Systembolaget, Mälaren</pre></div><p class=\"lab-cap\">Run 1 Jan 2027: emb/hybrid.ts at 06:03 CET, the same command rerun at 06:04 CET and printed the same ranks and totals; emb/stats.ts at 06:10 CET. 677 paragraphs from nine English Wikipedia articles, 24 hand-written queries with one target paragraph each. Retriever: all-MiniLM-L6-v2 fp32 vectors, cosine over all 677 paragraphs. BM25: lowercase [a-z0-9]+ tokens, no stemming, no stopword list, k1=1.2, b=0.75, scoring all 677 paragraphs. Fusion: reciprocal rank fusion over both full 677-document rankings at k = 10, 60 and 100, which produced the same order. fixed counts questions whose top-1 the fusion corrected; hurt counts correct top-1s it lost. Ranks are printed per query in question order; a rank above 5 for BM25 is its top-5 miss.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Top-1 hits out of 24 queries: vector retrieval, BM25 and their rank fusion",
+        "rows": [
+          {
+            "label": "all-MiniLM-L6-v2 cosine",
+            "pct": 62.5,
+            "value": "15/24 · MRR 0.779"
+          },
+          {
+            "label": "BM25 alone",
+            "pct": 58.3,
+            "value": "14/24 · MRR 0.741"
+          },
+          {
+            "label": "MiniLM + BM25, RRF k=60",
+            "pct": 70.8,
+            "value": "17/24 · MRR 0.837"
+          }
+        ],
+        "note": "677 paragraphs from nine English Wikipedia articles, 24 hand-written queries with one target paragraph each. Retriever: all-MiniLM-L6-v2 fp32 vectors ranking by cosine. BM25: lowercase [a-z0-9]+ tokens, no stemming or stopwords, k1=1.2, b=0.75. Fusion: reciprocal rank fusion over the two full 677-document rankings, k=60; k=10 and k=100 gave the same order. Bar length is top-1 hits out of 24; MRR is mean reciprocal rank."
+      }
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>BM25 alone came close to the vector retriever without sharing any of its inputs: 14 of 24 top-1 and 23 of 24 top-5, MRR 0.741 against 0.779. It ranked the target first on four questions the bi-encoder missed at top-1 — q7, q11, q13 and q16 — while the bi-encoder ranked first on five where BM25 missed: q2, q3, q15, q19 and q23.</p><p>Fusion put the target first on 17 of 24 (MRR 0.837) and held top-5 at 24 of 24. It corrected q7, q11, q13 and q21, where the bi-encoder had ranked q7 at 5 and the other three at 2, and lost q2 and q19, both correct at rank 1 before and rank 2 after. BM25's own top-1 fix, q16, ended at rank 2 in the fused list, so the fused order follows neither list. The fused ranks were identical for k = 10, 60 and 100.</p><ul><li><strong>What held:</strong> BM25's top-5 recall was 23 of 24 with no model, and fusing its ranking with MiniLM's cosine ranking added two top-1s and 0.058 MRR (0.779 to 0.837).</li><li><strong>What moved:</strong> q7 “What is Stockholm's oldest known place of business?” went from rank 5 to 1; q2 “What Koppen climate classification does Stockholm have?” and q19 “How does the Swedish constitution mention allemansratten?” went from 1 to 2.</li><li><strong>What we cannot say:</strong> that the 17/24 beats the 15/24 as a rate or that k = 60 is the best weight: 24 hand-written queries make a two-question gain two points, k came from the RRF paper rather than a sweep, and BM25 used one tokenizer with no stemmer or stopword list.</li></ul>"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Repeat on a few hundred queries from an open question-answering set, so a two-question difference is a rate.</li><li>Compare BM25 variants (stopword removal, stemming) and score-normalised fusion against RRF, and check whether q2 and q19 return to rank 1.</li><li>Test a corpus where the bi-encoder's top-5 recall is below 24/24, so the lexical list can contribute recall as well as reordering.</li></ol>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "en.wikipedia.org",
+          "title": "Okapi BM25",
+          "url": "https://en.wikipedia.org/wiki/Okapi_BM25",
+          "note": "The BM25 ranking function and the k1=1.2, b=0.75 defaults used here."
+        },
+        {
+          "domain": "plg.uwaterloo.ca",
+          "title": "Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods",
+          "url": "https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf",
+          "note": "The SIGIR 2009 paper that defines RRF with k = 60."
+        },
+        {
+          "domain": "arxiv.org",
+          "title": "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
+          "url": "https://arxiv.org/abs/1908.10084",
+          "note": "The sentence-embedding method behind the all-MiniLM-L6-v2 vectors."
+        },
+        {
+          "domain": "huggingface.co",
+          "title": "Xenova/all-MiniLM-L6-v2",
+          "url": "https://huggingface.co/Xenova/all-MiniLM-L6-v2",
+          "note": "ONNX export used through @huggingface/transformers, fp32."
+        },
+        {
+          "domain": "huggingface.co",
+          "title": "sentence-transformers/all-MiniLM-L6-v2",
+          "url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
+          "note": "The retriever checkpoint behind the fp32 vectors."
+        }
+      ]
+    }
+  ]
+}
