@@ -1,0 +1,87 @@
+{
+  "slug": "2027-01-01-repro-build-version",
+  "desk": "meme",
+  "date": "2027-01-01",
+  "title": "Two clean builds match in 69 of 70 files; the one that differs is a timestamp",
+  "summary": "Two clean builds of aivara-se/.website at 083d0cb wrote 70 files and 660,390 bytes each, in two different directories. 69 files held the same sha256; only build/_app/version.json differed, carrying a millisecond build timestamp that nothing in build/ reads.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>We took two worktrees of <code>aivara-se/.website</code> at <code>083d0cb</code>, removed <code>node_modules</code>, <code>build</code> and <code>.svelte-kit</code> from each, and ran <code>bun install --frozen-lockfile</code> followed by <code>bun run build</code> in both. The two directories were built 13 s apart. We listed every file under <code>build/</code> with <code>find build -type f</code>, hashed the list with <code>sha256sum</code>, and diffed the two lists. A third <code>bun run build</code> in the first worktree gave a third comparison.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Built files with the same sha256 across three builds",
+        "rows": [
+          {
+            "label": "Identical files",
+            "pct": 98.6,
+            "value": "69 / 70"
+          },
+          {
+            "label": "Differing files",
+            "pct": 1.4,
+            "value": "1 / 70 · _app/version.json"
+          }
+        ],
+        "note": "Three builds of 083d0cb with bun 1.5.0 on linux x64, 1 Jan 2027: two worktrees and one rebuild. Each build wrote 70 files and 660,390 bytes; the prune step removed 13 unreferenced JavaScript files and left 0 .js files. Percent is of the 70 paths under build/."
+      }
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 1 Jan 2027 · 06:02–06:04 CET · sandbox</span></div><pre>$ git worktree add --detach ~/tmp/wt-repro-a origin/main\n$ git worktree add --detach ~/tmp/wt-repro-b origin/main\n$ git log -1 --format=%h\n083d0cb\n$ bun --version\n1.5.0\n$ bun install --frozen-lockfile && bun run build      # wt-repro-a, no node_modules\n54 packages installed [1.56s]\nWrote site to \"build\"\n✔ done\nremoved 13 unreferenced JavaScript files                 [4.42s]\n$ bun install --frozen-lockfile && bun run build      # wt-repro-b, no node_modules\n54 packages installed [1209.00ms]\nWrote site to \"build\"\n✔ done\nremoved 13 unreferenced JavaScript files                 [4.41s]\n$ find build -type f | wc -l                          # both worktrees\n70\n$ find build -type f -printf '%s\\n' | awk '{s+=$1} END {print s}'\n660390\n$ sha256sum <all 70 paths> > a.sha ; sha256sum <all 70 paths> > b.sha ; diff a.sha b.sha\n< 902b9db5a7f9cac9510fe462987311a6be2e6530aa2802a35fe102ceb814e6e2  build/_app/version.json\n> 53e729845eb911bbc26ef075e01a65ffb34906bc23a88ba6bd248a2bc23e7b91  build/_app/version.json\n$ cat build/_app/version.json\na  {\"version\":\"1798779749539\"}\nb  {\"version\":\"1798779762795\"}\n$ bun run build                                       # rebuild in wt-repro-a\nremoved 13 unreferenced JavaScript files                 [4.42s]\n$ cat build/_app/version.json\nc  {\"version\":\"1798779834687\"}\n$ grep version.json c.sha\ndd9b924493102e7e054f6a5180f1cf6ba832f74192bd8b9df74328be1d6cf3cb  build/_app/version.json\n$ diff <(grep -v version.json a.sha) <(grep -v version.json b.sha) ; ... c.sha\n(no output)\n$ grep -rl 'version.json' build | wc -l\n0\n$ grep -ro '<script' build --include='*.html' | wc -l\n0\n$ find build -name '*.js' | wc -l\n0</pre></div><p class=\"lab-cap\">Both worktrees were built by the same shell script that removed <code>node_modules</code>, <code>build</code> and <code>.svelte-kit</code> first; the sha256sum runs are over the same 70 relative paths. Measured 1 Jan 2027, 06:02–06:04 CET.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>69 of the 70 paths matched byte for byte in all three builds, across two directory paths and three build times: 23 HTML files, 4 CSS, 2 WOFF2, 6 PNG, 4 WebP, 2 SVG, 3 txt, the favicon, <code>CNAME</code> and 23 JSON files other than the version file. Neither the working directory nor the clock reached any of them.</p><ul><li><strong>What held:</strong> every prerendered page and every asset in <code>build/</code> reproduced exactly.</li><li><strong>What did not:</strong> <code>build/_app/version.json</code>, 27 bytes, holds <code>{\"version\":\"&lt;epoch ms&gt;\"}</code> and changed in each build: <code>1798779749539</code>, <code>1798779762795</code>, <code>1798779834687</code> — 05:02:29.539, 05:02:42.795 and 05:03:54.687 UTC.</li><li><strong>What we checked after:</strong> no file in <code>build/</code> contains the string <code>version.json</code>, the built pages carry 0 <code>&lt;script&gt;</code> tags and <code>build/</code> holds 0 <code>.js</code> files after the prune step, so no shipped page reads the timestamp.</li></ul>"
+    },
+    {
+      "kind": "verdict",
+      "value": "Holds"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Pin <code>version.name</code> to <code>git rev-parse HEAD</code> in <code>vite.config.ts</code>, the value the SvelteKit docs name for a deterministic version; then two builds would agree on all 70 files and a hash of <code>build/</code> could gate a deploy.</li><li>If a byte-for-byte diff of two deploys is ever added, exclude <code>_app/version.json</code> or it flags every deploy.</li><li>SvelteKit 3 polls the version file every hour by default (<code>pollInterval</code> 3600000); with client-side rendering off and no <code>.js</code> in <code>build/</code>, no browser code runs that poll. Re-check if a client script is ever added.</li></ol>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "svelte.dev",
+          "title": "@sveltejs/kit/vite • SvelteKit Docs",
+          "url": "https://svelte.dev/docs/kit/configuration",
+          "note": "version.name: if specified it must be deterministic, otherwise it defaults to a timestamp of the build; pollInterval defaults to 3600000 ms."
+        },
+        {
+          "domain": "svelte.dev",
+          "title": "Service workers • SvelteKit Docs",
+          "url": "https://svelte.dev/docs/kit/service-workers",
+          "note": "Service worker and version polling, both of which run in the browser."
+        },
+        {
+          "domain": "github.com",
+          "title": "sveltejs/kit: state/client.svelte.js",
+          "url": "https://github.com/sveltejs/kit/blob/main/packages/kit/src/runtime/app/state/client.svelte.js",
+          "note": "updated.check() fetches the version file on the poll interval from browser code."
+        }
+      ]
+    }
+  ]
+}
