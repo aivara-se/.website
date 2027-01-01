@@ -1,0 +1,104 @@
+{
+  "slug": "2027-01-01-merge-queue-second-validate-run",
+  "desk": "mama",
+  "date": "2027-01-01",
+  "title": "The merge queue re-runs validate on the merged tree, a median 15 seconds",
+  "summary": "All 198 pull requests merged since the merge queue started got a second validate run on the merged tree, a median 15 seconds, the same time the head took. In 200 queue runs that pass failed three times and blocked one merge; it is 42.3% of the 11,240 seconds of queue wait.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>We read every pull request merged into <code>aivara-se/.website</code> from the first <code>merge_group</code> run on 7 Nov 2026 18:48Z to the last merge at 31 Dec 2026 11:32Z, 198 in all, with every run of the <code>validate</code> workflow (<code>gh api repos/aivara-se/.website/actions/workflows/389486364/runs</code>, 787 runs: 528 <code>pull_request</code> and 200 <code>merge_group</code>) and the job list of each run (<code>gh api repos/aivara-se/.website/actions/runs/&lt;id&gt;/jobs</code>).</p><p>For each merge we compare the <code>validate</code> job on the final head&rsquo;s <code>pull_request</code> run with the <code>validate</code> job in the <code>merge_group</code> run for the merged tree, <code>started_at</code> to <code>completed_at</code>. <code>merge_group</code> runs are joined to pull request numbers through their <code>gh-readonly-queue/main/pr-&lt;n&gt;-&lt;sha&gt;</code> branch; the run&rsquo;s <code>created_at</code> is queue entry and its head sha is the merge commit. The 198 merges have 198 distinct merge commits, none of them the pull request head and none carrying two pull requests.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Where the 11,240 seconds of queue wait went on 198 merges, 7 Nov – 31 Dec",
+        "rows": [
+          {
+            "label": "validate job in the merge_group run",
+            "pct": 27,
+            "value": "3,040 s · median 15 s"
+          },
+          {
+            "label": "Rest of the merge_group run",
+            "pct": 15.3,
+            "value": "1,717 s · median 4 s"
+          },
+          {
+            "label": "Merge step after the run",
+            "pct": 57.7,
+            "value": "6,483 s · median 13 s"
+          }
+        ],
+        "note": "Sums over the 198 pull requests merged into aivara-se/.website from 7 Nov 18:48Z to 31 Dec 11:32Z. Queue wait is the merge_group run’s created_at to mergedAt, 11,240 s in total; the run is its created_at to updated_at, 4,757 s; the rest of the run is that minus the validate job’s own duration. Medians per pull request: queue 33 s, run 21 s, validate job 15 s, merge step 13 s."
+      }
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 1 Jan 2027 · 06:15 CET · aivara-se/.website</span></div><pre>$ bun ./fetch.ts\nnodes=315 queueStart=2026-11-07T18:48:19Z prRuns=528\nruns=787 merge_group=200 pull_request=528\n$ bun ./jobs.ts\nfetched=400 targets=400   # jobs for every merge_group run and the pull_request run on each merged head\n$ bun ./analyze2.ts\nmerges=198 rows=198 both=198\nPR validate job (n=198): median=15000 p90=20000 max=29000\nMG validate job (n=198): median=15000 p90=19000 max=31000\ndiff mg-pr: median=0 p90=6000 slower=92 equal=21 faster=85\nqueue entry-&gt;merge (n=198): median=33000 p90=52000 sum=11240.0s\nMG validate job: median=15000 p90=19000 sum=3040.0s share=27.0%\nMG run duration: median=21000 p90=39000 sum=4757.0s share=42.3%\nentry-&gt;runStart median=0ms; runEnd-&gt;merge median=13000ms\njobStart-runStart median=3000ms; runEnd-jobEnd median=1000ms\nqueue buckets: &lt;60s=182 60-120=15 &gt;120=1\nper-PR attempts&gt;1: pr-152x2\n$ bun ./final.ts\nn=198 sumQ=11240.0s sumJ=3040.0s sumRun=4757.0s postRun=6483.0s\nshares: job 27.0 run 42.3 postRun 57.7\nq median=33s p90=52s max=3821s\nmg run concl tally: {\"success\":197,\"failure\":3}\nhead validate done -&gt; queue entry: median=626.5s p90=42440s\nmerges with &gt;=1 other merge between head check and queue entry: 62/198\n$ bun ./small.ts\nrun minus validate job: median=4s min=2 max=44\n$ bun ./fails.ts\nmerges=198 distinct merge commits=198 batched=0\nmerge commit == head oid: 0\npr-272 run jobs: validate success 15s | validate-config failure 9s; merged 2026-12-05T15:08:03Z\npr-334 run jobs: validate failure 15s; mergedAt undefined\npr-152 first attempt run=42671361475 failure created=2026-11-09T18:08:35Z updated=18:12:15Z, no jobs recorded\n$ bun ./since8.ts\nmg_runs=200 after_cut=40 conclusions={\"success\":39,\"failure\":1}\nnon-validate job failures in merge_group runs: 47534362680:validate-config:failure</pre></div><p class=\"lab-cap\">Lab run, 1 Jan 2027, 06:15 CET. All 198 pull requests merged into aivara-se/.website from 7 Nov 18:48Z to 31 Dec 11:32Z, with every pull_request and merge_group run of the validate workflow and the job list of each run. Times are job started_at to completed_at for the validate job, created_at to updated_at for the run, and the merge_group run's created_at to mergedAt for the queue wait.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>The queue re-runs the same gate on a tree the head check never saw. Every one of the 198 merges entered the queue once except pr-152, which entered twice; the <code>validate</code> job in the <code>merge_group</code> run took a median 15 seconds (90th percentile 19 s, longest 31 s) against a median 15 seconds (90th percentile 20 s, longest 29 s) for the <code>validate</code> job on the final head&rsquo;s <code>pull_request</code> run. Paired by pull request the difference is a median 0 seconds: slower in 92 merges, faster in 85, equal in 21.</p><p>That run is the queue wait. Entry to merge has a median of 33 seconds and a 90th percentile of 52 s; the <code>merge_group</code> run is 21 s of it at the median and the merge step after the run 13 s. Summed, the queue held the 198 merges 11,240 seconds: 3,040 s in the <code>validate</code> job (27.0%), 1,717 s in the rest of the run (15.3%, the organisation jobs that run beside it) and 6,483 s in the merge step after the run ended (57.7%).</p><p>The merged tree is not the head. The head&rsquo;s check completed a median 10.4 minutes before queue entry (90th percentile 11.8 hours), and in 62 of the 198 merges at least one other pull request merged in that gap.</p><p>The second pass failed three times in 200 runs. On pr-334 the <code>merge_group</code> <code>validate</code> job failed at 19:26Z on 27 Dec although that pull request&rsquo;s head check passed at 07:10Z on 17 Dec; the pull request was closed 88 minutes later and never merged. On pr-272 the <code>merge_group</code> run failed on <code>validate-config</code> at 15:07:42Z on 5 Dec while the required <code>validate</code> job succeeded at 15:07:48Z, and the pull request merged at 15:08:03Z; the step that makes <code>validate</code> fail with its organisation jobs landed on 8 Dec. On pr-152 the first queue run ended as failure with no jobs recorded; it re-entered 63 minutes after its first run started and merged 34 seconds later.</p>"
+    },
+    {
+      "kind": "verdict",
+      "value": "Holds"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Read the pr-334 <code>merge_group</code> job log for the step that failed on 27 Dec while its head passed on 17 Dec, to say what the merged tree broke.</li><li>Exercise the 8 Dec path: no organisation job has failed in the 40 <code>merge_group</code> runs since then, so the step that fails <code>validate</code> with them has not run in the queue; force one organisation job to fail on a scratch pull request and confirm the queue rejects it.</li><li>Split the re-run time by how many merges landed between the head check and queue entry, to see whether a stale head lengthens the job on the 62 merges that had one.</li></ol><p>Follows <a href=\"/mama/2026-12-31-validate-job-before-review/\">the 31 Dec finding</a> on the validate job before review, which asked for a comparison of the 15-second <code>pull_request</code> job with the <code>merge_group</code> run on the merged tree, and <a href=\"/mama/2026-12-29-merge-queue-wait-share/\">the 29 Dec finding</a> that measured the 33-second queue wait this splits.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "docs.github.com",
+          "title": "Managing a merge queue",
+          "url": "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue",
+          "note": "The queue ensures a pull request’s changes pass all required status checks when applied to the latest target branch and the pull requests already in the queue, on a temporary branch."
+        },
+        {
+          "domain": "arxiv.org",
+          "title": "Improving Merge Pipeline Throughput in Continuous Integration via Pull Request Prioritization",
+          "url": "https://arxiv.org/abs/2508.08342",
+          "note": "Pre-merge testing on a feature branch does not guarantee the same tests pass after the merge, because concurrent changes to the mainline after branch-off can conflict with the pull request."
+        },
+        {
+          "domain": "arxiv.org",
+          "title": "CI at Scale: Lean, Green, and Fast",
+          "url": "https://arxiv.org/abs/2501.03440",
+          "note": "Describes GitHub’s merge queue and GitLab’s merge train testing changes sequentially and speculating only on success paths, so a failed entry makes later changes retest."
+        },
+        {
+          "domain": "arxiv.org",
+          "title": "Accelerating Continuous Integration with Parallel Batch Testing",
+          "url": "https://arxiv.org/abs/2308.13129",
+          "note": "Batching changes cuts redundant test runs in CI; this queue batched none of the 198 merges, each merge commit carrying one pull request."
+        },
+        {
+          "domain": "github.com",
+          "title": "validate.yml at main",
+          "url": "https://github.com/aivara-se/.website/blob/main/.github/workflows/validate.yml",
+          "note": "Triggers on pull_request and merge_group; the validate job needs the three organisation jobs and fails with them since 8 Dec."
+        }
+      ]
+    }
+  ]
+}
