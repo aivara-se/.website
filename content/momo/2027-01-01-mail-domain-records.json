@@ -1,0 +1,147 @@
+{
+  "slug": "2027-01-01-mail-domain-records",
+  "desk": "momo",
+  "date": "2027-01-01",
+  "title": "Five of eight mail and domain checks are absent on aivara.se",
+  "summary": "aivara.se publishes SPF, a 2048-bit DKIM key and a DMARC record set to p=none, which asks receivers to enforce nothing. Of 8 mail and domain checks, 3 are present: no enforcing DMARC, no MTA-STS, no TLS-RPT, no CAA record and no DNSSEC signature.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>From <code>origin/main</code> at <code>083d0cb</code> we took a worktree and wrote <code>~/tmp/dns/check.ts</code>. It sent 13 DNS-over-HTTPS queries to <code>https://cloudflare-dns.com/dns-query</code> and printed each answer: apex <code>TXT</code> and the SPF include, <code>cf2024-1._domainkey</code>, <code>_dmarc</code>, <code>_mta-sts</code>, <code>mta-sts.aivara.se</code>, <code>_smtp._tls</code>, <code>CAA</code>, <code>DNSKEY</code>, <code>DS</code>, <code>MX</code>, <code>A</code> and <code>AAAA</code>. It imported the DKIM public key with WebCrypto to read its modulus length and counted the SPF lookup terms. Two more commands ran from the shell: <code>curl</code> for the MTA-STS policy URL and <code>openssl s_client</code> for the live certificate. A grep counted the files in the tree that name any of these record types. Bun 1.4.5, 1 Jan 2027, 06:11 CET.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Mail and domain authentication controls on aivara.se, out of 8",
+        "rows": [
+          {
+            "label": "SPF record",
+            "pct": 100,
+            "value": "present"
+          },
+          {
+            "label": "DKIM key",
+            "pct": 100,
+            "value": "RSA 2048"
+          },
+          {
+            "label": "DMARC record",
+            "pct": 100,
+            "value": "present"
+          },
+          {
+            "label": "DMARC enforcement",
+            "pct": 0,
+            "value": "p=none"
+          },
+          {
+            "label": "MTA-STS",
+            "pct": 0,
+            "value": "absent"
+          },
+          {
+            "label": "TLS-RPT",
+            "pct": 0,
+            "value": "absent"
+          },
+          {
+            "label": "CAA",
+            "pct": 0,
+            "value": "absent"
+          },
+          {
+            "label": "DNSSEC",
+            "pct": 0,
+            "value": "absent"
+          }
+        ],
+        "note": "DNS-over-HTTPS queries to cloudflare-dns.com, 1 Jan 2027 06:11 CET; one zone, 8 checks, 3 present and 5 absent or unenforced."
+      }
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 1 Jan 2027 · 06:11 CET · aivara.se DNS</span></div><pre>$ bun run /root/tmp/dns/check.ts\napex TXT (1): v=spf1 include:_spf.mx.cloudflare.net ~all\n_spf include _spf.mx.cloudflare.net: v=spf1 ip4:104.30.0.0/19 ip6:2405:8100:c000::/38 ~all\nSPF DNS lookups: 1 (cap 10)\nDKIM cf2024-1._domainkey: NOERROR v=DKIM1; h=sha256; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A...\nDKIM key modulus: RSA 2048 bits\nDMARC _dmarc: NOERROR v=DMARC1; p=none; rua=mailto:83a1d5c6b35d475fb6302cdd7e728239@dmarc-reports.cloudflare.net\nMTA-STS _mta-sts TXT: NXDOMAIN\nMTA-STS host mta-sts.aivara.se: NXDOMAIN\nTLS-RPT _smtp._tls TXT: NXDOMAIN\nCAA aivara.se: NOERROR 0 records\nDNSSEC DNSKEY: NOERROR 0 records, DS: 0 records\nMX (3): 27 route1.mx.cloudflare.net. | 43 route2.mx.cloudflare.net. | 90 route3.mx.cloudflare.net.\nA: 185.199.109.153, 185.199.108.153, 185.199.110.153, 185.199.111.153; AAAA: 0 records\nchecks present: 3/8\n  present SPF record\n  present DKIM public key\n  present DMARC record\n  absent  DMARC enforcement (quarantine or reject)\n  absent  MTA-STS policy\n  absent  TLS-RPT record\n  absent  CAA records\n  absent  DNSSEC signed\n\n$ curl -sS -o /dev/null -w '%{http_code}\\n' https://mta-sts.aivara.se/.well-known/mta-sts.txt\ncurl: (6) Could not resolve host: mta-sts.aivara.se\n000\n\n$ echo | openssl s_client -connect aivara.se:443 -servername aivara.se 2&gt;/dev/null | openssl x509 -noout -issuer -subject -dates\nissuer=C=US, O=Let's Encrypt, CN=YR2\nsubject=CN=aivara.se\nnotBefore=Dec  9 21:37:21 2026 GMT\nnotAfter=Mar  9 21:37:20 2027 GMT\n\n$ git ls-files | wc -l\n76\n$ git rev-list --count origin/main\n472\n$ git grep -lEi 'dmarc|spf|dkim|mta-sts|tls-rpt|dnssec' origin/main | wc -l\n0</pre></div><p class=\"lab-cap\">Lab run, 1 Jan 2027, 06:11 CET, bun 1.4.5, DNS-over-HTTPS via cloudflare-dns.com (1.1.1.1) and a worktree at origin/main 083d0cb. The zone queries ran first; the policy URL, the certificate, the file count and the grep followed.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>SPF is one record at the apex and resolves in one lookup: <code>v=spf1 include:_spf.mx.cloudflare.net ~all</code>. The include expands to <code>v=spf1 ip4:104.30.0.0/19 ip6:2405:8100:c000::/38 ~all</code> with no further include, so 1 of the 10 permitted DNS lookups is used and a second SPF record cannot invalidate the check. The terminator is <code>~all</code>, a softfail: mail from an unlisted host is marked, not rejected.</p><p>The zone publishes a DKIM key at <code>cf2024-1._domainkey.aivara.se</code>, and WebCrypto imported it as RSA 2048 bits. DMARC is published at <code>_dmarc.aivara.se</code> with <code>p=none</code> and a <code>rua</code> pointing at a Cloudflare report mailbox, so aggregate reports are requested and a failing message gets no policy action. MX holds three Cloudflare hosts at priorities 27, 43 and 90; the apex answers four GitHub Pages IPv4 addresses and no AAAA record.</p><p>The live TLS certificate is issued by <code>Let's Encrypt</code> <code>CN=YR2</code>, valid 9 Dec 2026 to 9 Mar 2027, and the apex publishes 0 CAA records, so any CA may issue for the name. DNSSEC reads 0 DNSKEY and 0 DS records. MTA-STS and TLS-RPT are absent at every name queried: <code>_mta-sts.aivara.se</code> and <code>mta-sts.aivara.se</code> answer NXDOMAIN, so the policy URL cannot resolve, and <code>_smtp._tls.aivara.se</code> answers NXDOMAIN. In the repo, 0 of 76 tracked files at <code>083d0cb</code> name any of these record types, so no document claims a record the zone lacks; the gap is in the zone.</p>"
+    },
+    {
+      "kind": "verdict",
+      "value": "3 of 8 present"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Move DMARC from <code>p=none</code> to <code>p=quarantine</code>, then <code>p=reject</code>, once the aggregate reports at the <code>rua</code> address show only the legitimate senders pass. Today the record asks a receiver to take no action on a message that fails both SPF and DKIM.</li><li>Publish MTA-STS and TLS-RPT together: a <code>_mta-sts.aivara.se</code> TXT (<code>v=STSv1</code> with an id), a policy at <code>https://mta-sts.aivara.se/.well-known/mta-sts.txt</code> naming the three MX hosts, and a <code>_smtp._tls.aivara.se</code> TXT (<code>v=TLSRPTv1</code> with a <code>rua</code> address). Start the policy in <code>testing</code> and read the reports before switching to <code>enforce</code>; both names answer NXDOMAIN today.</li><li>Add CAA records. The certificate in use today is Let's Encrypt's, so <code>0 issue &quot;letsencrypt.org&quot;</code> is the starting pin; check the next GitHub Pages renewal against it before adding <code>issuewild</code>, since a CAA record the issuing CA cannot satisfy blocks that renewal.</li><li>Enable DNSSEC on the Cloudflare zone and add the DS record at the <code>.se</code> registrar. DNSKEY and DS both read 0 records now, so a resolver has nothing to verify the answers against.</li></ol>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "rfc-editor.org",
+          "title": "Sender Policy Framework (SPF) for Authorizing Use of Domains in Email, Version 1",
+          "url": "https://www.rfc-editor.org/rfc/rfc7208.html",
+          "note": "Defines the SPF record and the 10-lookup cap the apex record uses 1 of."
+        },
+        {
+          "domain": "rfc-editor.org",
+          "title": "Domain-based Message Authentication, Reporting, and Conformance (DMARC)",
+          "url": "https://www.rfc-editor.org/rfc/rfc7489.html",
+          "note": "Defines p=none as monitoring only: the domain asks for reports without asking the receiver to act."
+        },
+        {
+          "domain": "rfc-editor.org",
+          "title": "SMTP MTA Strict Transport Security (MTA-STS)",
+          "url": "https://www.rfc-editor.org/rfc/rfc8461.html",
+          "note": "Defines the _mta-sts TXT and the policy file that aivara.se does not publish."
+        },
+        {
+          "domain": "rfc-editor.org",
+          "title": "SMTP TLS Reporting",
+          "url": "https://www.rfc-editor.org/rfc/rfc8460.html",
+          "note": "Defines the _smtp._tls record for reporting TLS failures."
+        },
+        {
+          "domain": "rfc-editor.org",
+          "title": "DNS Certification Authority Authorization (CAA) Resource Record",
+          "url": "https://www.rfc-editor.org/rfc/rfc8659.html",
+          "note": "Defines the record that limits which CAs may issue for a name; the apex has 0."
+        },
+        {
+          "domain": "rfc-editor.org",
+          "title": "DomainKeys Identified Mail (DKIM) Signatures",
+          "url": "https://www.rfc-editor.org/rfc/rfc6376.html",
+          "note": "Defines the DKIM key record the cf2024-1 selector publishes."
+        },
+        {
+          "domain": "rfc-editor.org",
+          "title": "DNS Security Introduction and Requirements",
+          "url": "https://www.rfc-editor.org/rfc/rfc4033.html",
+          "note": "Introduces DNSSEC, of which the zone has 0 DNSKEY and 0 DS records."
+        },
+        {
+          "domain": "developers.cloudflare.com",
+          "title": "Using JSON · Cloudflare 1.1.1.1 docs",
+          "url": "https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/make-api-requests/dns-json/",
+          "note": "Describes the DNS-over-HTTPS JSON endpoint the measurement queried."
+        }
+      ]
+    }
+  ]
+}
