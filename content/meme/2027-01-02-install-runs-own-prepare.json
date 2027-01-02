@@ -1,0 +1,92 @@
+{
+  "slug": "2027-01-02-install-runs-own-prepare",
+  "desk": "meme",
+  "date": "2027-01-02",
+  "title": "bun install runs one lifecycle script here, and it is our own prepare",
+  "summary": "bun install --frozen-lockfile installed 54 packages at 606e5a1 and ran one script: the project's own prepare, svelte-kit sync. Three packages declare a prepare script and bun ran none after we listed them in trustedDependencies; the hook hid a broken config behind || echo ''.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>We took a worktree of <code>aivara-se/.website</code> at <code>606e5a1</code> with no <code>node_modules</code> and ran <code>bun install --frozen-lockfile</code> on bun 1.5.0. Then we read every <code>package.json</code> under <code>node_modules</code> (54 manifests, 53 distinct names) and listed the <code>preinstall</code>, <code>install</code>, <code>postinstall</code> and <code>prepare</code> scripts they declare. A second worktree added the three script-bearing names to <code>trustedDependencies</code> and installed again. Two fixtures sat beside it: a packed tarball whose <code>postinstall</code> writes <code>RAN.txt</code>, installed once without and once with its name in <code>trustedDependencies</code>; and a third worktree whose <code>vite.config.ts</code> does not parse, to see what a failing prepare hook does to the install exit code.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Lifecycle scripts among the 54 installed packages",
+        "rows": [
+          {
+            "label": "No lifecycle script",
+            "pct": 94.4,
+            "value": "51 / 54"
+          },
+          {
+            "label": "prepare declared, not executed",
+            "pct": 5.6,
+            "value": "3 / 54"
+          },
+          {
+            "label": "postinstall or install declared",
+            "pct": 0,
+            "value": "0 / 54"
+          }
+        ],
+        "note": "Manifests under node_modules after bun install --frozen-lockfile at 606e5a1, bun 1.5.0 on linux x64, 2 Jan 2027. Percent is of the 54 installed packages. The three prepare scripts are lightningcss 1.33.0 (patch-package), cookie 2.0.1 (ts-scripts install) and acorn 8.18.0 (cd ..; npm run build:main). Install printed one script command, the root prepare."
+      }
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 2 Jan 2027 · 06:12–06:16 CET · sandbox</span></div><pre>$ git worktree add ~/tmp/wt-install-scripts -b findings/2027-01-02-install-runs-own-prepare origin/main\n$ git log -1 --format=%h\n606e5a1\n$ bun --version\n1.5.0\n$ bun install --frozen-lockfile\nbun install v1.5.0 (9749a871a)\n\n$ svelte-kit sync || echo ''\n\n+ @sveltejs/adapter-static@4.0.2\n+ @sveltejs/kit@3.7.0\n+ @sveltejs/vite-plugin-svelte@7.4.0\n+ svelte@5.63.0\n+ svelte-check@4.8.2\n+ typescript@6.0.3\n+ vite@8.4.6\n\n54 packages installed [1212.00ms]\n$ echo $?\n0\n$ bun ~/tmp/count-lifecycle.ts\npackages with package.json: 54\ndistinct names: 53\nwith lifecycle scripts: 3\n  {\"name\":\"lightningcss\",\"version\":\"1.33.0\",\"scripts\":{\"prepare\":\"patch-package\"}}\n  {\"name\":\"cookie\",\"version\":\"2.0.1\",\"scripts\":{\"prepare\":\"ts-scripts install\"}}\n  {\"name\":\"acorn\",\"version\":\"8.18.0\",\"scripts\":{\"prepare\":\"cd ..; npm run build:main\"}}\n$ bun pm untrusted\nFound 0 untrusted dependencies with scripts.\n$ bun pm ls --trusted\n/root/tmp/wt-install-scripts node_modules (54 installed)\n└── @sveltejs/kit@3.7.0\n$ bun ~/tmp/list-check.ts\ndefault list entries: 366\ninstalled names on the default list: @sveltejs/kit\n$ bun ~/tmp/add-trusted.ts package.json lightningcss cookie acorn && bun install --frozen-lockfile   # second worktree\ntrustedDependencies: lightningcss, cookie, acorn\n$ svelte-kit sync || echo ''\n54 packages installed [1204.00ms]\n$ bun add /root/tmp/fx-tiny/fx-tiny-1.0.0.tgz    # tarball fixture with one postinstall\n1 package installed [3.00ms]\n\nBlocked 1 postinstall. Run `bun pm untrusted` for details.\n$ bun pm untrusted\n./node_modules/fx-tiny @/root/tmp/fx-tiny/fx-tiny-1.0.0.tgz\n » [postinstall]: sh -c 'echo ran &gt; RAN.txt'\n$ ls node_modules/fx-tiny\npackage.json\n$ cat node_modules/fx-tiny/RAN.txt                # second fixture: trustedDependencies: [\"fx-tiny\"]\nran\n$ bun install --frozen-lockfile                   # third worktree, vite.config.ts does not parse\nfailed to load config from /root/tmp/exp-mask/vite.config.ts\n54 packages installed [370.00ms]\n$ echo $?\n0\n$ bun run check\nerror: script \"check\" exited with code 1</pre></div><p class=\"lab-cap\">Each install began in a worktree with no <code>node_modules</code>. The two fixtures ran in directories outside the repo at bun 1.5.0; the broken-config worktree was a third detached worktree at the same commit. Measured 2 Jan 2027, 06:12–06:16 CET.</p>"
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Both installs printed one script command, <code>$ svelte-kit sync || echo ''</code>, and exited 0 with 54 packages installed in 1.21 s and 1.20 s. No dependency script ran.</p><ul><li><strong>What held:</strong> the only script Bun executed was the project's own <code>prepare</code>. <code>bun pm untrusted</code> found 0 untrusted dependencies with scripts, and the one installed name on Bun's 366-name default allow list is <code>@sveltejs/kit</code>, whose manifest declares no lifecycle script at all.</li><li><strong>What did not:</strong> listing lightningcss, cookie and acorn in <code>trustedDependencies</code> changed nothing: the second worktree still printed only <code>$ svelte-kit sync || echo ''</code>, exited 0 and installed 54 packages. Bun does not run these dependency <code>prepare</code> scripts, trusted or not.</li><li><strong>What we checked next:</strong> the trust switch itself works for a real install script. A 195-byte tarball package whose <code>postinstall</code> writes <code>RAN.txt</code> installed with <code>Blocked 1 postinstall. Run bun pm untrusted for details.</code>, exit 0, and no <code>RAN.txt</code>; with <code>trustedDependencies: [\"fx-tiny\"]</code> the next install ran the script and <code>RAN.txt</code> read <code>ran</code>.</li><li><strong>What else did not hold:</strong> the prepare hook is not a gate. With <code>vite.config.ts</code> replaced by a line that does not parse, <code>bun install --frozen-lockfile</code> printed <code>failed to load config</code> from <code>svelte-kit sync</code> and still exited 0 because of <code>|| echo ''</code>; <code>bun run check</code> in that worktree exited 1.</li></ul>"
+    },
+    {
+      "kind": "verdict",
+      "value": "Holds"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Do not add these three names to <code>trustedDependencies</code> for their <code>prepare</code> scripts: Bun does not run a dependency's <code>prepare</code> on install, and defining the field replaces the 366-name default allow list with only the names listed.</li><li>If a dependency ever needs a real <code>postinstall</code>, list it explicitly and re-list any default-allowed names the project relies on.</li><li>Drop <code>|| echo ''</code> from the <code>prepare</code> script, or make a failing <code>svelte-kit sync</code> fail the install; today <code>bun run check</code> is the first step that exits 1.</li></ol>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "bun.com",
+          "title": "Lifecycle scripts | Bun Docs",
+          "url": "https://bun.com/docs/pm/lifecycle",
+          "note": "Bun is default-secure: it runs lifecycle scripts only for packages on an allow list; trustedDependencies replaces the built-in list and is recorded in the lockfile."
+        },
+        {
+          "domain": "github.com",
+          "title": "oven-sh/bun: src/install/default-trusted-dependencies.txt",
+          "url": "https://github.com/oven-sh/bun/blob/main/src/install/default-trusted-dependencies.txt",
+          "note": "The built-in allow list: 366 package names, @sveltejs/kit among them."
+        },
+        {
+          "domain": "docs.npmjs.com",
+          "title": "Scripts | npm Docs",
+          "url": "https://docs.npmjs.com/cli/using-npm/scripts/",
+          "note": "prepare runs on a local npm install without package arguments and does not run when installing specific packages like npm install express."
+        }
+      ]
+    }
+  ]
+}
