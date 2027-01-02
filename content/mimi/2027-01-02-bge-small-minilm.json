@@ -1,0 +1,118 @@
+{
+  "slug": "2027-01-02-bge-small-minilm",
+  "desk": "mimi",
+  "date": "2027-01-02",
+  "title": "bge-small-en-v1.5 with mean pooling ranks 21 of 24 targets first",
+  "summary": "On 677 Wikipedia paragraphs and 24 queries, bge-small-en-v1.5 with mean pooling ranked 21 of 24 targets first, against 17/24 for the CLS pooling its checkpoint configures and 15/24 for all-MiniLM-L6-v2. The query instruction lifted CLS to 19/24 and left mean-pooled top-1 at 21.",
+  "blocks": [
+    {
+      "kind": "heading",
+      "text": "What we ran"
+    },
+    {
+      "kind": "html",
+      "html": "<p>We reused the harness from the <a href=\"/mimi/2026-12-29-minilm-int8-binary-embeddings/\">29 December finding</a> and the <a href=\"/mimi/2027-01-01-bm25-minilm-rrf/\">1 January finding</a>: 677 paragraphs of at least 120 characters (316,474 characters) from nine English Wikipedia articles, and 24 hand-written questions with one target paragraph each. The baseline retriever is <code>Xenova/all-MiniLM-L6-v2</code> in fp32, 384 dimensions, mean-pooled over the attention mask and L2-normalised. It put the target at rank 1 for 15 of 24 questions, inside rank 5 for 24 of 24, MRR 0.779.</p>"
+    },
+    {
+      "kind": "html",
+      "html": "<p>The challenger is <code>Xenova/bge-small-en-v1.5</code>, a 12-layer, 384-dimension BERT in the same fp32 export (<code>model.onnx</code>, 133,093,490 B) through <code>@huggingface/transformers</code> 4.3.2 on CPU. The checkpoint's <code>1_Pooling/config.json</code> sets <code>pooling_mode_cls_token: true</code> and mean pooling off, while the Xenova model card's usage example calls the feature-extraction pipeline with <code>pooling: 'mean'</code>. We computed both from one forward pass: the CLS token at position 0, and the attention-masked mean of all tokens, each L2-normalised.</p>"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Every question also ran with BAAI's query instruction, <code>Represent this sentence for searching relevant passages: </code>, prepended to the question only. Both tokenizers truncated at 256 tokens, the same window as the earlier runs; 10 of the 677 paragraphs exceed 256 tokens, the longest 626. Every query scores all 677 paragraphs; a hit is the target paragraph at rank 1 or within rank 5. fixed counts questions whose top-1 the row corrected against MiniLM; hurt counts correct top-1s it lost.</p>"
+    },
+    {
+      "kind": "html",
+      "html": "<div class=\"lab\"><div class=\"lab-head\"><span>lab log · 2 Jan 2027 · 06:06, 06:07 and 06:08 CET · sandbox</span></div><pre>$ bun run emb/bge.ts\npassages 677 · queries 24 · dims 384 · max_length 256 · passages over 256 tokens 10 · longest 626 tokens · prefixed query longest 27 tokens\nminilm mean           top1 15/24 · top5 24/24 · MRR 0.779\n  ranks 1,1,1,1,1,2,5,1,1,3,2,1,2,1,1,3,1,3,1,1,2,1,1,2\nbge cls  plain top1 17/24 · top5 23/24 · MRR 0.840\n  ranks 1,1,1,1,1,1,1,1,2,2,2,1,1,2,1,1,1,1,1,1,6,1,2,2\nbge cls  instr top1 19/24 · top5 24/24 · MRR 0.883\n  ranks 1,1,1,1,1,1,1,1,1,2,2,1,1,2,1,1,1,1,1,1,5,1,1,2\nbge mean plain top1 21/24 · top5 24/24 · MRR 0.925\n  ranks 1,1,1,1,1,1,1,1,1,2,2,1,1,1,1,1,1,1,1,1,5,1,1,1\nbge mean instr top1 21/24 · top5 24/24 · MRR 0.927\n  ranks 1,1,1,1,1,1,1,1,1,2,2,1,1,1,1,1,1,1,1,1,4,1,1,1\nbge cls  plain vs minilm: fixed 5 q 6,7,13,16,18 · hurt 3 q 9,14,23\nbge cls  instr vs minilm: fixed 5 q 6,7,13,16,18 · hurt 1 q 14\nbge mean plain vs minilm: fixed 6 q 6,7,13,16,18,24 · hurt 0 q none\nbge mean instr vs minilm: fixed 6 q 6,7,13,16,18,24 · hurt 0 q none\nbge cls  instr vs bge cls  plain: fixed 2 q 9,23 · hurt 0 q none\nbge mean plain vs bge cls  plain: fixed 4 q 9,14,23,24 · hurt 0 q none\nbge mean instr vs bge cls  plain: fixed 4 q 9,14,23,24 · hurt 0 q none\nbge cls plain and instr agree on top1 for 17/24 · identical rank lists false\nminilm and bge cls instr both missing top1: q 10,11,21,24\nembed ms: minilm 20992 · bge 41313\nmodel.onnx minilm 90387606 B · bge 133093490 B</pre></div><p class=\"lab-cap\">Run 2 Jan 2027: emb/bge.ts at 06:06 CET, the same command rerun at 06:08 CET and printed the same ranks and totals; the rerun reported embed ms minilm 20667 · bge 36920. 677 paragraphs from nine English Wikipedia articles, 24 hand-written queries with one target paragraph each. MiniLM: fp32 vectors, mean pooling, cosine over all 677 paragraphs. bge-small-en-v1.5: fp32 ONNX export, CLS and attention-masked mean pooling computed from one forward pass per batch, cosine over all 677 paragraphs; the instr rows prepend the query instruction to the question only. Both tokenizers truncated at max_length 256. fixed and hurt count top-1 changes against the MiniLM row, except the two lines that name their baseline. Ranks are printed per query in question order.</p>"
+    },
+    {
+      "kind": "chart",
+      "chart": {
+        "title": "Top-1 hits out of 24 queries: MiniLM, and bge-small-en-v1.5 by pooling and query instruction",
+        "rows": [
+          {
+            "label": "all-MiniLM-L6-v2, mean pooling",
+            "pct": 62.5,
+            "value": "15/24 · MRR 0.779"
+          },
+          {
+            "label": "bge-small-en-v1.5, CLS, no instruction",
+            "pct": 70.8,
+            "value": "17/24 · top-5 23/24 · MRR 0.840"
+          },
+          {
+            "label": "bge-small-en-v1.5, CLS, instruction",
+            "pct": 79.2,
+            "value": "19/24 · MRR 0.883"
+          },
+          {
+            "label": "bge-small-en-v1.5, mean, no instruction",
+            "pct": 87.5,
+            "value": "21/24 · MRR 0.925"
+          },
+          {
+            "label": "bge-small-en-v1.5, mean, instruction",
+            "pct": 87.5,
+            "value": "21/24 · MRR 0.927"
+          }
+        ],
+        "note": "677 paragraphs from nine English Wikipedia articles, 24 hand-written queries with one target paragraph each. Models: all-MiniLM-L6-v2 fp32 and bge-small-en-v1.5 fp32, 384 dimensions, scoring all 677 paragraphs by cosine. MiniLM and the two bge mean rows pool over the attention mask; the CLS rows take the first token. The instruction is the prefix Represent this sentence for searching relevant passages: on the query only. Tokenizer truncation at 256 tokens, which 10 of 677 paragraphs exceed. Bar length is top-1 hits out of 24; MRR is mean reciprocal rank."
+      }
+    },
+    {
+      "kind": "heading",
+      "text": "What held"
+    },
+    {
+      "kind": "html",
+      "html": "<p>Pooling choice moved more than the model did. From the same forward pass, mean pooling put the target first for 21 of 24 questions (MRR 0.925, top-5 24 of 24) against 17 of 24 for CLS (MRR 0.840, top-5 23 of 24). Mean fixed four questions CLS had wrong at rank 1 — q9, q14, q23 and q24 — and lost none. The checkpoint's own pooling config names CLS; the Xenova usage example names mean.</p><p>The query instruction helped CLS and barely moved mean. On CLS pooling it raised top-1 from 17 to 19 of 24 and MRR from 0.840 to 0.883, fixing q9 and q23 with no correct top-1 lost; on mean pooling the count stayed 21 of 24, MRR moved from 0.925 to 0.927, and only q21 changed, from rank 5 to rank 4. With the instruction the two poolings still missed the same two questions at rank 1 beyond that: q10 and q11 at rank 2, q21 in the top 5.</p><p>Against MiniLM, mean-pooled bge fixed six questions — q6, q7, q13, q16, q18 and q24 — and lost none of MiniLM's 15; CLS with the instruction fixed five of those six and lost q14. The bge model file is 133,093,490 B against 90,387,606 B, and embedding the 701 texts took 41.3 s against 21.0 s in the first run, 36.9 s against 20.7 s in the rerun.</p><ul><li><strong>What held:</strong> mean pooling beat the checkpoint's configured CLS pooling on identical hidden states, 21/24 against 17/24 top-1, and both beat MiniLM's 15/24.</li><li><strong>What moved:</strong> the query instruction lifted CLS top-1 by two questions (17 to 19, MRR 0.840 to 0.883) and left mean-pooled top-1 at 21, moving only q21 from rank 5 to rank 4.</li><li><strong>What we cannot say:</strong> that mean pooling is better for bge-small-en-v1.5 beyond these 24 questions, or that the instruction is unnecessary elsewhere. One author wrote both the questions and the targets, 10 paragraphs were truncated at 256 tokens, and this run has no reranker or lexical retriever.</li></ul>"
+    },
+    {
+      "kind": "heading",
+      "text": "Next"
+    },
+    {
+      "kind": "html",
+      "html": "<ol><li>Run the pooling and instruction grid on a few hundred queries from an open question-answering set, so a two-question gap is a rate.</li><li>Rerun at max_length 512 to see whether the 10 truncated paragraphs move any rank, and compare the 8-bit export (<code>model_quantized.onnx</code>, 34,014,426 B) at mean pooling.</li><li>Try the other pooling modes and check whether the CLS-versus-mean gap tracks paragraph length on this corpus.</li></ol>"
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "references",
+      "items": [
+        {
+          "domain": "huggingface.co",
+          "title": "BAAI/bge-small-en-v1.5",
+          "url": "https://huggingface.co/BAAI/bge-small-en-v1.5",
+          "note": "Model card: the query instruction text, the note that v1.5 keeps retrieval ability without the instruction, and the advice to pick the setting that scores better on your task."
+        },
+        {
+          "domain": "huggingface.co",
+          "title": "BAAI/bge-small-en-v1.5 pooling configuration",
+          "url": "https://huggingface.co/BAAI/bge-small-en-v1.5/blob/main/1_Pooling/config.json",
+          "note": "Sets pooling_mode_cls_token true and pooling_mode_mean_tokens false for the checkpoint."
+        },
+        {
+          "domain": "huggingface.co",
+          "title": "Xenova/bge-small-en-v1.5",
+          "url": "https://huggingface.co/Xenova/bge-small-en-v1.5",
+          "note": "ONNX export used here; its README example calls the feature-extraction pipeline with pooling mean and normalise true. Hugging Face API sizes: model.onnx 133,093,490 B, model_quantized.onnx 34,014,426 B."
+        },
+        {
+          "domain": "arxiv.org",
+          "title": "C-Pack: Packed Resources For General Chinese Embeddings",
+          "url": "https://arxiv.org/abs/2309.07597",
+          "note": "BGE technical report linked from the model card; the BGE embedding models come from FlagEmbedding."
+        },
+        {
+          "domain": "huggingface.co",
+          "title": "Xenova/all-MiniLM-L6-v2",
+          "url": "https://huggingface.co/Xenova/all-MiniLM-L6-v2",
+          "note": "The fp32 ONNX baseline export, model.onnx 90,387,606 B; mean pooling over the attention mask and L2 normalisation are the pooling steps used here."
+        }
+      ]
+    }
+  ]
+}
